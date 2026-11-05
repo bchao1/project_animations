@@ -1,0 +1,23 @@
+{
+ "ST01_Frontier/xt": "all three panels; x_t of the climber steps 1 to 50 (middle 2D SNR tracks the step), then step 50 → final image",
+ "ST01_Frontier/ring": "step 38: 2D SNR map (red signal, blue noise) + colorbar; a ring sweeps out and fills one spectrogram column",
+ "ST01_Frontier/sweep": "steps 1 to 50: red disc grows, spectrogram fills one column per step; ends on the final image",
+ "ST01_Frontier/frontier": "black frontier line (SNR = δ); dashed circle = edge of the red disc at step 38; legend",
+ "ST02_Waste/nyquist": "Nyquist: grid n holds ω ≤ n/2; tokens ∝ n² ∝ ω², so compute grows with frequency",
+ "ST02_Waste/area": "y axis stretches to compute: area = cost",
+ "ST02_Waste/fullres": "full res (70.5 s): everything above the frontier hatched = compute spent on noise",
+ "ST02_Waste/speed": "SPEED-3 red dashed staircase: 35% of full-res compute, octaves of noise hatched",
+ "ST02_Waste/more_stages": "4, 6, 8 stages: less waste, more hand-set choices",
+ "ST03_PerSample/morph": "frontier reaches ω = 32 at step 39 / 36 / 33 / 33 (astronaut, lake, torii, koi); SPEED-3 the same for all",
+ "ST03_PerSample/pair": "astronaut (smooth) vs koi pond (detailed), each with its frontier",
+ "ST03_PerSample/same_speed": "same SPEED-3 staircase: 61% vs 45% of its compute still noise",
+ "ST04_Tracing/ladder": "any grid size, not only 2× jumps (tick ladder)",
+ "ST04_Tracing/grow": "amber staircase traced on the real schedule; clean guesses at 64² … 256²",
+ "ST04_Tracing/saved": "skipped compute hatched: 13 s vs 70 s, 5.3× faster; legend",
+ "ST07_Loop/pair_loop": "astronaut 9.2 s (7.7×) vs koi pond 24.1 s (2.9×), each with its own staircase",
+ "ST07_Loop/gallery": "six images smooth → detailed: 7.7× … 2.9×",
+ "ST08_Results/spread": "one thumbnail per prompt by speedup: 2.9× to 7.7×, median 4.9×",
+ "ST08_Results/styles": "line art / anime / product photo, full res vs ours, 9.5–10.2×",
+ "ST08_Results/power": "time per tenth of image detail: 6.45× smoothest, 3.95× most detailed",
+ "ST08_Results/bars": "time bars: 70.5 / 29.0 / 24.9 / 15.1 s; 1.65× vs SPEED-3, 4.68× vs full res"
+}

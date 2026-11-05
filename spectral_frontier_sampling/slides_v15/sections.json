@@ -1,0 +1,38 @@
+[
+  {
+    "scene": "ST01_Frontier",
+    "index": 0,
+    "name": "xt",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v15/1080p60/sections/ST01_Frontier_0000_xt.mp4",
+    "duration_s": 5.0,
+    "last_frame": "slides_v15/qa/ST01_Frontier_0000_xt_last.png",
+    "description": "all three panels; x_t of the climber steps 1 to 50 (middle 2D SNR tracks the step), then step 50 → final image"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 1,
+    "name": "ring",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v15/1080p60/sections/ST01_Frontier_0001_ring.mp4",
+    "duration_s": 4.2,
+    "last_frame": "slides_v15/qa/ST01_Frontier_0001_ring_last.png",
+    "description": "step 38: 2D SNR map (red signal, blue noise) + colorbar; a ring sweeps out and fills one spectrogram column"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 2,
+    "name": "sweep",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v15/1080p60/sections/ST01_Frontier_0002_sweep.mp4",
+    "duration_s": 7.5,
+    "last_frame": "slides_v15/qa/ST01_Frontier_0002_sweep_last.png",
+    "description": "steps 1 to 50: red disc grows, spectrogram fills one column per step; ends on the final image"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 3,
+    "name": "frontier",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v15/1080p60/sections/ST01_Frontier_0003_frontier.mp4",
+    "duration_s": 3.0,
+    "last_frame": "slides_v15/qa/ST01_Frontier_0003_frontier_last.png",
+    "description": "black frontier line (SNR = δ); dashed circle = edge of the red disc at step 38; legend"
+  }
+]
