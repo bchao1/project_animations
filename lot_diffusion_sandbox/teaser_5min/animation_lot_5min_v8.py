@@ -6,6 +6,8 @@ the patch labels say full resolution. S05 and S06: no LoRA badge on the DiT. S08
 imaging-score line (only the speedups stay). Assets: when the v7 sources are missing (Rhoda pod), the corgi layout
 and the 64 x 64 colours are read from the slide deck's data/corgi.js (same layout, same leaf counts); the
 S08 figure sections are skipped when their panels are missing (the deck uses only tab1_plot and tab2_video).
+v8.1 (2026-11-05, later): S05 shows two grids, the full-res x_t (source of the 16 patches) and the LoT grid (the
+one projected token); seven sections (project_token added; token_dit_head became dit_head).
 
 v7: S05_AsymFlow: the sampler row sits lower, so its tokens no longer overlap the corgi layout; the zoom lines end
 above the "noisy patch" label instead of crossing it.
@@ -855,89 +857,132 @@ def tiles(vals, side, center, n=4, stroke=HR, sw=1.5):
     return g
 
 
+def _grey(i, j, b):
+    """Deterministic grey noise per token (as the deck's tokenfield.js)."""
+    h = abs(np.sin(float((i * 73856093) ^ (j * 19349663) ^ (b * 83492791))) * 43758.5453) % 1
+    return (40 + h * 160) / 255
+
+
+class NoisyField(LoTField):
+    """v8.1: shaded tokens mixed with grey noise (k = 0.45, as the deck's lot-pipeline slide): a noisy x_t."""
+
+    def __init__(self, blocks, size, center, noise=0.45):
+        self.noise = noise
+        super().__init__(blocks, size, center, shade=True)
+
+    def _make(self, blk):
+        i, j, b = blk
+        side = b * self.c - 0.2 * self.c
+        m = CELLS[i:i + b, j:j + b].reshape(-1, 3).mean(0)
+        c = rgb_to_color((1 - self.noise) * m + self.noise * _grey(i, j, b))
+        return tok(side, c, EXT_COL[b], SW[b] * self.size / 4.6).move_to(self.pos(i, j, b))
+
+
 class S05_AsymFlow(Base):
+    """v8.1 (2026-11-05): two grids. The 16 patches come from the full-resolution x_t grid (all 1 x 1 tokens);
+    the one projected token sits on the LoT grid. Sections: zoom_patch, project_token, dit_head, equation,
+    equation_terms, clean_estimate, sampler."""
+
     def construct(self):
         self.header("5 · Patch-wise asymmetric flow")
         x0, eps, A, P, flow = _toy()
-        self.section("zoom_patch")
-        field = LoTField(LEAVES, 2.6, (-5.0, 1.55), shade=True)
-        hl = field.cell_rect(*GRASS, AMBER, sw=3).set_z_index(10)
-        self.play(FadeIn(field.group()), run_time=0.5)
-        self.play(Create(hl), run_time=0.3)
-        self.caption("Zoom into one 4 × 4 token of grass: 16 fine positions, one token.")
-
+        GS, GY = 2.2, 1.45                       # grid size and centre height
+        XA, XB = -5.3, -1.9                       # full-res grid | LoT grid
         T = 0.6
         xt = (1 - T) * x0 + T * eps
         ts = 0.34
-        y1 = -1.0
-        p_xt = tiles(xt, ts, (-5.0, y1))
-        l_xt = tx(f"full-resolution patch <i>x</i>" + sub("t"), 22).next_to(p_xt, UP, buff=0.15)
-        ztop = l_xt.get_top()[1] + 0.06
-        zoom = VGroup(DashedLine(hl.get_corner(DL), [p_xt.get_left()[0], ztop, 0], color=AMBER, stroke_width=1.5),
-                      DashedLine(hl.get_corner(DR), [p_xt.get_right()[0], ztop, 0], color=AMBER, stroke_width=1.5))
-        self.play(Create(zoom), LaggedStart(*[FadeIn(t) for t in p_xt], lag_ratio=0.04), run_time=0.8)
+        y1 = -0.95
+
+        # 1. the full-resolution latent and one 4 x 4 region of it
+        self.section("zoom_patch")
+        fa = NoisyField(state_max(1), GS, (XA, GY))
+        la = VGroup(tx("full-resolution <i>x</i>" + sub("t"), 22), tx("4,096 tokens", 18, DIM)).arrange(
+            DOWN, buff=0.05).next_to(fa.group(), UP, buff=0.12)
+        hla = fa.cell_rect(*GRASS, AMBER, sw=3).set_z_index(10)
+        self.play(FadeIn(fa.group()), run_time=0.5)
+        self.add(la)
+        self.play(Create(hla), run_time=0.3)
+        p_xt = tiles(xt, ts, (XA, y1))
+        l_xt = VGroup(tx("full-resolution patch of <i>x</i>" + sub("t"), 22), tx("(16 patches)", 18, DIM)).arrange(
+            DOWN, buff=0.05).next_to(p_xt, DOWN, buff=0.18)
+        za = VGroup(DashedLine(hla.get_corner(DL), p_xt.get_corner(UL) + [-0.02, 0.04, 0], color=AMBER, stroke_width=1.5),
+                    DashedLine(hla.get_corner(DR), p_xt.get_corner(UR) + [0.02, 0.04, 0], color=AMBER, stroke_width=1.5))
+        self.play(Create(za), LaggedStart(*[FadeIn(t) for t in p_xt], lag_ratio=0.04), run_time=0.8)
         self.add(l_xt)
         self.end_section()
 
-        # in: the token is Aᵀ x_t, one vector → DiT + LoRA → head
-        self.section("token_dit_head")
+        # 2. the same region is ONE token on the LoT grid: the projection of the 16 patches
+        self.section("project_token")
+        fb = NoisyField(LEAVES, GS, (XB, GY))
+        lb = VGroup(tx("LoT tokens", 22), tx("1,546 tokens", 18, DIM)).arrange(DOWN, buff=0.05).next_to(
+            fb.group(), UP, buff=0.12)
+        hlb = fb.cell_rect(*GRASS, AMBER, sw=3).set_z_index(10)
+        self.play(FadeIn(fb.group()), run_time=0.5)
+        self.add(lb)
+        self.play(Create(hlb), run_time=0.3)
         tokv = (A.T @ xt)[0] / 4.0                              # = patch mean (display scale)
-        t_in = tok(0.62, disp(tokv), LR3, 2.5).move_to([-2.55, y1, 0])
+        t_in = tok(0.62, disp(tokv), LR3, 2.5).move_to([XB, y1, 0])
+        zb = VGroup(DashedLine(hlb.get_corner(DL), t_in.get_corner(UL) + [-0.02, 0.04, 0], color=AMBER, stroke_width=1.5),
+                    DashedLine(hlb.get_corner(DR), t_in.get_corner(UR) + [0.02, 0.04, 0], color=AMBER, stroke_width=1.5))
+        l_in = VGroup(tx("one LoT token", 22), tx("(projected)", 18, DIM)).arrange(DOWN, buff=0.05).next_to(
+            t_in, DOWN, buff=0.18).align_to(l_xt, UP)
         a1 = arrow(p_xt.get_right(), t_in.get_left(), sw=2)
-        l_a1 = tx("<i>A</i>" + sub("e") + sup("⊤"), 24).next_to(a1, UP, buff=0.08)
-        l_in = VGroup(tx("one token", 22), tx("(projected)", 18, DIM)
-                      ).arrange(DOWN, buff=0.06).next_to(t_in, DOWN, buff=0.2)
-        self.caption("The DiT sees the noisy patch only through its token: one vector, "
-                     "<i>A</i>" + sub("e") + sup("⊤") + " <i>x</i>" + sub("t") + ".")
-        self.play(GrowArrow(a1), FadeIn(t_in), run_time=0.6)
+        l_a1 = tx("project", 22).next_to(a1, UP, buff=0.08)
+        self.play(Create(zb), GrowArrow(a1), FadeIn(t_in), run_time=0.7)
         self.add(l_a1, l_in)
+        self.end_section()
 
-        dit = dit_box([-0.55, y1, 0], w=1.3, h=1.6)
+        # 3. DiT -> per-size head
+        self.section("dit_head")
+        dit = dit_box([0.35, y1, 0], w=1.3, h=1.6)
         a2 = arrow(t_in.get_right(), dit.get_left(), sw=2)
         head = RoundedRectangle(width=1.1, height=0.78, corner_radius=0.08, fill_color=BOX, fill_opacity=1,
-                                stroke_color=AMBER, stroke_width=2).move_to([1.35, y1, 0])
+                                stroke_color=AMBER, stroke_width=2).move_to([2.2, y1, 0])
         head = VGroup(head, VGroup(tx("head", 20), tx("4 × 4", 20)).arrange(DOWN, buff=0.04).move_to(head))
         a3 = arrow(dit.get_right(), head.get_left(), sw=2)
         self.play(GrowArrow(a2), FadeIn(dit), run_time=0.5)
         self.play(GrowArrow(a3), FadeIn(head), run_time=0.4)
         self.end_section()
 
-        # the equation
+        # 4-5. the equation and its two terms
         self.section("equation")
         eq = tx("<i>û</i> = " + col("<i>P</i>" + sub("e") + " <i>û</i>" + sub("A"), AMBER) + "  +  "
                 + col("(<i>I</i> − <i>P</i>" + sub("e") + ") (<i>x</i>" + sub("t") + " + <i>û</i>" + sub("A")
-                      + ") / σ" + sub("t"), HR), 34).move_to([2.9, 2.2, 0])
-        e1 = tx("from the head", 20, AMBER)
-        e2 = tx("completed from <i>x</i>" + sub("t"), 20, HR)
-        self.caption("The head predicts an asymmetric flow <i>û</i>" + sub("A")
-                     + ": low-rank noise, but full-rank clean data.")
+                      + ") / σ" + sub("t"), HR), 28).move_to([3.45, 2.1, 0])
         self.add(eq)
         self.end_section()
 
         self.section("equation_terms")
-        e1.next_to(eq, DOWN, buff=0.15).shift(LEFT * 1.1)
-        e2.next_to(eq, DOWN, buff=0.15).shift(RIGHT * 1.35)
+        e1 = tx("from the head", 20, AMBER).next_to(eq, DOWN, buff=0.15).shift(LEFT * 0.95)
+        e2 = tx("completed from <i>x</i>" + sub("t"), 20, HR).next_to(eq, DOWN, buff=0.15).shift(RIGHT * 1.2)
         self.add(e1, e2)
-        self.caption("Eq. 9 fills in the rest of the flow from <i>x</i>" + sub("t") + " itself, patch by patch.")
         self.end_section()
 
+        # 6. the full-resolution clean estimate; the rest of the flow comes from the full-res patch
         self.section("clean_estimate")
         u = flow(xt, T)
         x0hat = xt - T * u
-        err = np.abs(u - (eps - x0)).max()
-        p_out = tiles(x0hat, ts, (3.95, y1))
+        p_out = tiles(x0hat, ts, (4.6, y1))
         a4 = arrow(head.get_right(), p_out.get_left(), sw=2)
-        l_out = tx("full-resolution clean estimate", 22).next_to(p_out, UP, buff=0.15)
-        l_err = tx("16 patches, each with its own detail", 20, DIM).next_to(p_out, DOWN, buff=0.2)
+        l_out = tx("full-resolution clean estimate", 22).next_to(p_out, UP, buff=0.18)
+        l_err = VGroup(tx("16 patches, each with", 18, DIM), tx("its own detail", 18, DIM)).arrange(
+            DOWN, buff=0.05).next_to(p_out, DOWN, buff=0.18).align_to(l_xt, UP)
         self.play(GrowArrow(a4), LaggedStart(*[FadeIn(t) for t in p_out], lag_ratio=0.04), run_time=0.9)
         self.add(l_out, l_err)
-        self.caption("With a perfect head the flow is exact: all 16 positions get their own detail back.")
+        yb = l_xt.get_bottom()[1] - 0.12
+        yc = yb - 0.32
+        back = VGroup(DashedLine([XA, yb, 0], [XA, yc, 0], color=HR, stroke_width=2.5),
+                      DashedLine([XA, yc, 0], [4.6, yc, 0], color=HR, stroke_width=2.5),
+                      Arrow([4.6, yc, 0], [4.6, l_err.get_bottom()[1] - 0.06, 0], buff=0, color=HR, stroke_width=2.5,
+                            max_tip_length_to_length_ratio=0.5, tip_length=0.14))
+        l_back = tx("rest of the flow: completed from <i>x</i>" + sub("t"), 20, HR).move_to([1.5, yc + 0.22, 0])
+        self.play(Create(back), run_time=0.7)
+        self.add(l_back)
         self.end_section()
 
-        # the sampler: from noise to the full-resolution patch
+        # 7. sampling: every step reads one LoT token and writes 16 full-resolution patches
         self.section("sampler")
-        self.uncaption()
-        gone = [p_xt, l_xt, zoom, a1, l_a1, l_in, t_in, a2, a3, a4, dit, head, p_out, l_out, l_err]
+        gone = [p_xt, l_xt, za, a1, l_a1, l_in, t_in, zb, a2, a3, a4, dit, head, p_out, l_out, l_err, back, l_back]
         self.play(*[FadeOut(m) for m in gone], run_time=0.5)
         steps = [1.0, 0.75, 0.5, 0.25, 0.0]
         xs = eps.copy()
@@ -949,18 +994,23 @@ class S05_AsymFlow(Base):
                 if abs(b_ - s_) < 1e-9:
                     snaps[s_] = xs.copy()
         row = VGroup()
+        ytile = -1.45
         for k, s_ in enumerate(steps):
-            g_ = tiles(snaps[s_], 0.3, (-4.6 + k * 2.3, -1.45))
-            g_.add(tx(f"<i>t</i> = {s_:g}", 22).next_to(g_, DOWN, buff=0.18))
+            g_ = tiles(snaps[s_], 0.3, (-3.0 + k * 2.2, ytile))
+            g_.add(tx(f"<i>t</i> = {s_:g}", 22).next_to(g_, DOWN, buff=0.16))
             tk = tok(0.3, disp((A.T @ snaps[s_])[0] / 4.0), LR3, 2).next_to(g_[:16], UP, buff=0.3)
             g_.add(tk)
             row.add(g_)
-        lrow = tx("sampling: the full-resolution 4 × 4 patch (bottom) and its one token (top)", 22, DIM).move_to([0, -2.7, 0])
-        self.add(lrow)
-        self.caption("Run the sampler: every step reads one token and writes 16 positions.")
+        ytok = row[0][-1].get_center()[1]
+        rl = VGroup(tx("one LoT token", 22).move_to([0, ytok, 0], aligned_edge=RIGHT),
+                    tx("full-resolution patch", 22).move_to([0, ytile, 0], aligned_edge=RIGHT))
+        for m in rl:
+            m.shift(RIGHT * (-4.0 - m.get_right()[0]))
+        lrow = tx("sampling: each step reads one token and writes 16 full-resolution patches", 22, DIM).move_to(
+            [0, row.get_bottom()[1] - 0.35, 0])
+        self.add(rl, lrow)
         for g_ in row:
             self.play(FadeIn(g_), run_time=0.45)
-        self.caption("So the short sequence still produces a full-resolution image, not a blocky one.")
         self.end_section()
 
 
