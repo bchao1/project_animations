@@ -1,0 +1,191 @@
+[
+  {
+    "scene": "ST01_Frontier",
+    "index": 0,
+    "name": "xt",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST01_Frontier_0000_xt.mp4",
+    "duration_s": 3.8,
+    "last_frame": "slides_v14/qa/ST01_Frontier_0000_xt_last.png",
+    "description": "noisy image x_t of the climber, step 1 to 50"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 1,
+    "name": "ring",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST01_Frontier_0001_ring.mp4",
+    "duration_s": 4.2,
+    "last_frame": "slides_v14/qa/ST01_Frontier_0001_ring_last.png",
+    "description": "step 38: 2D SNR map (red signal, blue noise) + colorbar; a ring sweeps out and fills one spectrogram column"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 2,
+    "name": "sweep",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST01_Frontier_0002_sweep.mp4",
+    "duration_s": 6.3,
+    "last_frame": "slides_v14/qa/ST01_Frontier_0002_sweep_last.png",
+    "description": "steps 1 to 50: red disc grows, spectrogram fills one column per step"
+  },
+  {
+    "scene": "ST01_Frontier",
+    "index": 3,
+    "name": "frontier",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST01_Frontier_0003_frontier.mp4",
+    "duration_s": 3.0,
+    "last_frame": "slides_v14/qa/ST01_Frontier_0003_frontier_last.png",
+    "description": "black frontier line (SNR = δ); dashed circle = edge of the red disc at step 38; legend"
+  },
+  {
+    "scene": "ST02_Waste",
+    "index": 0,
+    "name": "nyquist",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST02_Waste_0000_nyquist.mp4",
+    "duration_s": 1.5,
+    "last_frame": "slides_v14/qa/ST02_Waste_0000_nyquist_last.png",
+    "description": "Nyquist: grid n holds ω ≤ n/2; tokens ∝ n² ∝ ω², so compute grows with frequency"
+  },
+  {
+    "scene": "ST02_Waste",
+    "index": 1,
+    "name": "area",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST02_Waste_0001_area.mp4",
+    "duration_s": 2.3,
+    "last_frame": "slides_v14/qa/ST02_Waste_0001_area_last.png",
+    "description": "y axis stretches to compute: area = cost"
+  },
+  {
+    "scene": "ST02_Waste",
+    "index": 2,
+    "name": "fullres",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST02_Waste_0002_fullres.mp4",
+    "duration_s": 1.6,
+    "last_frame": "slides_v14/qa/ST02_Waste_0002_fullres_last.png",
+    "description": "full res (70.5 s): everything above the frontier hatched = compute spent on noise"
+  },
+  {
+    "scene": "ST02_Waste",
+    "index": 3,
+    "name": "speed",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST02_Waste_0003_speed.mp4",
+    "duration_s": 2.3,
+    "last_frame": "slides_v14/qa/ST02_Waste_0003_speed_last.png",
+    "description": "SPEED-3 red dashed staircase: 35% of full-res compute, octaves of noise hatched"
+  },
+  {
+    "scene": "ST02_Waste",
+    "index": 4,
+    "name": "more_stages",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST02_Waste_0004_more_stages.mp4",
+    "duration_s": 3.1,
+    "last_frame": "slides_v14/qa/ST02_Waste_0004_more_stages_last.png",
+    "description": "4, 6, 8 stages: less waste, more hand-set choices"
+  },
+  {
+    "scene": "ST03_PerSample",
+    "index": 0,
+    "name": "morph",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST03_PerSample_0000_morph.mp4",
+    "duration_s": 8.4,
+    "last_frame": "slides_v14/qa/ST03_PerSample_0000_morph_last.png",
+    "description": "frontier reaches ω = 32 at step 39 / 36 / 33 / 33 (astronaut, lake, torii, koi); SPEED-3 the same for all"
+  },
+  {
+    "scene": "ST03_PerSample",
+    "index": 1,
+    "name": "pair",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST03_PerSample_0001_pair.mp4",
+    "duration_s": 0.3,
+    "last_frame": "slides_v14/qa/ST03_PerSample_0001_pair_last.png",
+    "description": "astronaut (smooth) vs koi pond (detailed), each with its frontier"
+  },
+  {
+    "scene": "ST03_PerSample",
+    "index": 2,
+    "name": "same_speed",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST03_PerSample_0002_same_speed.mp4",
+    "duration_s": 2.4,
+    "last_frame": "slides_v14/qa/ST03_PerSample_0002_same_speed_last.png",
+    "description": "same SPEED-3 staircase: 61% vs 45% of its compute still noise"
+  },
+  {
+    "scene": "ST04_Tracing",
+    "index": 0,
+    "name": "ladder",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST04_Tracing_0000_ladder.mp4",
+    "duration_s": 1.3,
+    "last_frame": "slides_v14/qa/ST04_Tracing_0000_ladder_last.png",
+    "description": "any grid size, not only 2× jumps (tick ladder)"
+  },
+  {
+    "scene": "ST04_Tracing",
+    "index": 1,
+    "name": "grow",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST04_Tracing_0001_grow.mp4",
+    "duration_s": 5.7,
+    "last_frame": "slides_v14/qa/ST04_Tracing_0001_grow_last.png",
+    "description": "amber staircase traced on the real schedule; clean guesses at 64² … 256²"
+  },
+  {
+    "scene": "ST04_Tracing",
+    "index": 2,
+    "name": "saved",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST04_Tracing_0002_saved.mp4",
+    "duration_s": 1.6,
+    "last_frame": "slides_v14/qa/ST04_Tracing_0002_saved_last.png",
+    "description": "skipped compute hatched: 13 s vs 70 s, 5.3× faster; legend"
+  },
+  {
+    "scene": "ST07_Loop",
+    "index": 0,
+    "name": "pair_loop",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST07_Loop_0000_pair_loop.mp4",
+    "duration_s": 3.1,
+    "last_frame": "slides_v14/qa/ST07_Loop_0000_pair_loop_last.png",
+    "description": "astronaut 9.2 s (7.7×) vs koi pond 24.1 s (2.9×), each with its own staircase"
+  },
+  {
+    "scene": "ST07_Loop",
+    "index": 1,
+    "name": "gallery",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST07_Loop_0001_gallery.mp4",
+    "duration_s": 1.5,
+    "last_frame": "slides_v14/qa/ST07_Loop_0001_gallery_last.png",
+    "description": "six images smooth → detailed: 7.7× … 2.9×"
+  },
+  {
+    "scene": "ST08_Results",
+    "index": 0,
+    "name": "spread",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST08_Results_0000_spread.mp4",
+    "duration_s": 2.3,
+    "last_frame": "slides_v14/qa/ST08_Results_0000_spread_last.png",
+    "description": "one thumbnail per prompt by speedup: 2.9× to 7.7×, median 4.9×"
+  },
+  {
+    "scene": "ST08_Results",
+    "index": 1,
+    "name": "styles",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST08_Results_0001_styles.mp4",
+    "duration_s": 0.3,
+    "last_frame": "slides_v14/qa/ST08_Results_0001_styles_last.png",
+    "description": "line art / anime / product photo, full res vs ours, 9.5–10.2×"
+  },
+  {
+    "scene": "ST08_Results",
+    "index": 2,
+    "name": "power",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST08_Results_0002_power.mp4",
+    "duration_s": 1.7,
+    "last_frame": "slides_v14/qa/ST08_Results_0002_power_last.png",
+    "description": "time per tenth of image detail: 6.45× smoothest, 3.95× most detailed"
+  },
+  {
+    "scene": "ST08_Results",
+    "index": 3,
+    "name": "bars",
+    "file": "/home/bchao/project_animations/spectral_frontier_sampling/media/videos/animation_sfs_v14/1080p60/sections/ST08_Results_0003_bars.mp4",
+    "duration_s": 3.1,
+    "last_frame": "slides_v14/qa/ST08_Results_0003_bars_last.png",
+    "description": "time bars: 70.5 / 29.0 / 24.9 / 15.1 s; 1.65× vs SPEED-3, 4.68× vs full res"
+  }
+]
