@@ -21,3 +21,4 @@ animation is `storyboard.md`; the current script is named at its top (v6 on 2026
 - Captions are plain, simple English. Every on-screen number comes from the data files or CONTEXT.md.
 - Versioning: a new fix round makes a new `animation_sfs_vN.py` (never overwrite) and updates `storyboard.md`.
 - Scratch files stay in `scratch/`.
+- X launch clips (thread M, 2026-11-13): `social/x_clips_v6.py` (v6 2026-11-19), finals in `social/clips/`, ground truth `social/clips_storyboard.md`.
