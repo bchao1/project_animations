@@ -44,8 +44,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 CAP = os.path.join(DATA, "capture_v3")
 IMGD = os.path.join(DATA, "img")
-XT = "/home/bchao/bulk/wd/figure_prompts_previews_xt/cinematic/4klsdb/2k/previews/fullres/14"   # x_t of the full-res run
-FULLPNG = "/home/bchao/bulk/wd/figure_prompts/cinematic/4klsdb/2k/fullres/14.png"
+import sys
+sys.path.insert(0, HERE)
+from sfs_paths import WD, WDREPO   # noqa: E402  run outputs: the data bundle if unpacked, else the original folders
+XT = f"{WD}/figure_prompts_previews_xt/cinematic/4klsdb/2k/previews/fullres/14"   # x_t of the full-res run
+FULLPNG = f"{WD}/figure_prompts/cinematic/4klsdb/2k/fullres/14.png"
 
 config.background_color = BLACK
 config.disable_caching = True

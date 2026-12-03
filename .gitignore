@@ -49,3 +49,5 @@ stereo_lf_synthesis/scratch/lf-flow/
 
 # render logs (nohup output)
 *.out
+# Spectral Tracing data bundle (unpacked from S3, see spectral_frontier_sampling/README.md)
+spectral_frontier_sampling/external/

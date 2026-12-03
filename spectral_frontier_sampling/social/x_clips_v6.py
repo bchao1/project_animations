@@ -66,7 +66,7 @@ os.makedirs(os.path.join(SOC, "media", "images", NAME), exist_ok=True)
 for _q in ("480p15", "1080p60"):
     os.makedirs(os.path.join(SOC, "media", "videos", NAME, _q, "partial_movie_files"), exist_ok=True)
 
-WD = "/home/bchao/bulk/wd"
+from sfs_paths import WD, WDREPO   # noqa: E402  (see ../sfs_paths.py)
 PREV = f"{WD}/figure_prompts_previews_xt/cinematic/4klsdb/2k/previews"      # x_t per step, both arms, prompt 14
 FINAL = f"{WD}/figure_prompts/cinematic/4klsdb/2k"                           # final 2048² images
 TOK = lambda n: (n // 2) ** 2                                                  # noqa: E731  image tokens (2x2 patches)
@@ -256,7 +256,7 @@ GROW_S, REST_S = 5.0, 2.0     # video seconds: until all latents are full size, 
 
 def _flop_fit():
     """per-step FLOPs F(n) = aT + bT², T = (n/2)² + 512, fit to the measured 64/128/256 grids (as supp_website_videos.py)."""
-    F = json.load(open("/home/bchao/wavelet-diffusion/experiments/klein_innovation_aesthetic4k/results/flops_per_step.json"))["per_step_flops"]
+    F = json.load(open(f"{WDREPO}/experiments/klein_innovation_aesthetic4k/results/flops_per_step.json"))["per_step_flops"]
     T = np.array([(int(k) / 2) ** 2 + 512 for k in F])
     coef, *_ = np.linalg.lstsq(np.stack([T, T ** 2], 1), np.array(list(F.values()), float), rcond=None)
     return lambda n: coef[0] * ((np.asarray(n) / 2) ** 2 + 512) + coef[1] * ((np.asarray(n) / 2) ** 2 + 512) ** 2
