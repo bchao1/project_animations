@@ -1,9 +1,10 @@
 Spectral Tracing (CVPR 2027 submission): X launch clips
 Packed 2026-12-03.
 
-There is one zip file:
+There are two zip files:
 
-  spectral_tracing_x_clips.zip   19 video clips, 80 MB in total
+  spectral_tracing_x_clips.zip       19 video clips, 80 MB in total
+  spectral_tracing_render_data.zip   the data to render the clips again, 1.3 GB (optional)
 
 Each clip is an MP4 file (H.264, 1920x1080, 60 fps, no audio), 12 to 38 seconds long.
 The "faststart" flag is set, so a web page can play a clip before it loads fully.
@@ -45,6 +46,14 @@ Explainer clips (E series)
   E13_ComputeAxis.mp4 27 s   Why the frequency axis can be re-spaced so that area is compute.
 
 
+Render the clips again
+----------------------
+
+You need spectral_tracing_render_data.zip only to render the clips again (for example, to change a clip).
+Clone github.com/bchao1/project_animations, unpack the zip in the root folder of the clone,
+and follow spectral_frontier_sampling/README.md in the repository.
+
+
 Download
 --------
 
@@ -53,3 +62,9 @@ With curl, put each link in quotes:
 
   curl -L -o spectral_tracing_x_clips.zip "<link>"
   python3 -m zipfile -e spectral_tracing_x_clips.zip .
+
+The zip for rendering goes into the root folder of the repository clone:
+
+  cd project_animations
+  curl -L -o spectral_tracing_render_data.zip "<link>"
+  python3 -m zipfile -e spectral_tracing_render_data.zip .

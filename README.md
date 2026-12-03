@@ -73,17 +73,7 @@ Before a script can run, its input data must be on your disk. Most scripts read 
 |---|---|
 | Scripts with no data reads (pure diagrams, text and plots) | Render after the setup above. |
 | Scripts that read `data/` | The small JSON files are in git. The images and arrays (`.png`, `.jpg`, `.npz`, `.npy`) are not. The prep scripts in `scratch/` or `social/precompute_*.py` make them from the research code of the paper. |
-| `spectral_frontier_sampling` (Spectral Tracing) | Does not render from a clone. See the next section. |
-
-### Spectral Tracing (`spectral_frontier_sampling`)
-
-The code and the environment are portable. The data is not. A clone is missing three groups of inputs:
-
-1. `data/` (about 400 MB). The GPU script `scratch/capture_v3.py` reruns the sampler of the paper, and `scratch/prep_v3.py` writes `data/sfs_v3.npz` and `data/img/`. Both need the private research repository and the model weights.
-2. `social/data/` (about 270 MB). The `social/precompute_*.py` scripts make it from the stored benchmark runs.
-3. Absolute paths to run outputs on the original machine, in the scripts themselves: `/home/bchao/bulk/wd/...` (final images, noisy frames per step, timing files) and one file in the research repository (`flops_per_step.json`). Search for `/home/` in `animation_sfs_v15.py` and `social/x_clips_v6.py` to find them.
-
-To rebuild these videos elsewhere, you must copy these inputs and change the paths at the top of the two scripts. The finished 1080p60 clips are in `social/clips/` on the original machine. The file `social/clips/README.txt` lists each clip. To get the clips, ask the authors for a download link.
+| `spectral_frontier_sampling` (Spectral Tracing) | Renders on any machine with a data bundle of about 1.3 GB. See [spectral_frontier_sampling/README.md](spectral_frontier_sampling/README.md). |
 
 ## Folder layout
 
