@@ -1,0 +1,122 @@
+[
+ {
+  "idx": 0,
+  "target": "Moonlite Diner",
+  "read": {
+   "fullres": "Moonlite Dener",
+   "ours": "Moonlite Diner"
+  },
+  "win": {
+   "fullres": [
+    1137,
+    0,
+    1302
+   ],
+   "ours": [
+    1214,
+    64,
+    1613
+   ]
+  },
+  "total_s": {
+   "fullres": 702.0420253276825,
+   "ours": 93.94988083839417
+  }
+ },
+ {
+  "idx": 8,
+  "target": "FRIDAY NIGHT FIGHTS",
+  "read": {
+   "fullres": "FRIDAY FIGHT",
+   "ours": "FRIDAY NIGHT FIGHTS"
+  },
+  "win": {
+   "fullres": [
+    594,
+    270,
+    924
+   ],
+   "ours": [
+    2119,
+    787,
+    1003
+   ]
+  },
+  "total_s": {
+   "fullres": 702.528829574585,
+   "ours": 136.5077202320099
+  }
+ },
+ {
+  "idx": 18,
+  "target": "BASE CAMP THREE",
+  "read": {
+   "fullres": "BASE CACAMIP THREE",
+   "ours": "BASE CAMP THREE"
+  },
+  "win": {
+   "fullres": [
+    681,
+    1478,
+    512
+   ],
+   "ours": [
+    354,
+    2068,
+    1551
+   ]
+  },
+  "total_s": {
+   "fullres": 705.2321791648865,
+   "ours": 116.72969698905945
+  }
+ },
+ {
+  "idx": 19,
+  "target": "SPIN CITY RECORDS",
+  "read": {
+   "fullres": "SPIN CITY REORDS",
+   "ours": "SPIN CITY RECORDS"
+  },
+  "win": {
+   "fullres": [
+    603,
+    0,
+    2222
+   ],
+   "ours": [
+    1024,
+    0,
+    2842
+   ]
+  },
+  "total_s": {
+   "fullres": 703.8781661987305,
+   "ours": 124.11682772636414
+  }
+ },
+ {
+  "idx": 29,
+  "target": "ARRIVING TUESDAY",
+  "read": {
+   "fullres": "ARRIITINGY",
+   "ours": "ARRIVING TUESDAY"
+  },
+  "win": {
+   "fullres": [
+    703,
+    1509,
+    973
+   ],
+   "ours": [
+    1125,
+    1199,
+    2197
+   ]
+  },
+  "total_s": {
+   "fullres": 703.535906791687,
+   "ours": 99.4857075214386
+  }
+ }
+]

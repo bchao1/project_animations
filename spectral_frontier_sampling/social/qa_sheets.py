@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 V, OUT = sys.argv[1], sys.argv[2]
 STEP = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 os.makedirs(OUT, exist_ok=True)
-for mp4 in sorted(glob.glob(os.path.join(V, "M*.mp4"))):
+for mp4 in sorted(glob.glob(os.path.join(V, "[ME]*.mp4"))):
     name = os.path.basename(mp4)[:-4]
     dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                          "-of", "csv=p=0", mp4]).decode())

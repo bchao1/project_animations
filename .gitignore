@@ -46,3 +46,6 @@ data/generated/
 # third-party clones used as references
 fisheye_rectification/scratch/FEGAN/
 stereo_lf_synthesis/scratch/lf-flow/
+
+# render logs (nohup output)
+*.out

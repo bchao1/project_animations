@@ -51,3 +51,114 @@ Env: conda env `anim`. The script imports the helpers, data and colors from `../
   M3 shows only full res, with the paper's grey hatch. M4 shows the noisy x_t and a compute-scaled right panel.
   M8 bug fixed: the Wan2.2 title, labels, speedup and videos stayed behind the Self-Forcing clips from 5 to 6 s on
   (they were added one by one but only their parent group was removed).
+
+## Explainer clips (E series, 2026-11-19)
+
+Scripts `x_explainers_v1.py` to `x_explainers_v4.py` (current: v4 for E4, E7, E9, E10 and E2; v2 and v3 changed only E2; both import the helpers of `x_clips_v6.py`). Brian picked ideas 1, 4, 7, 9 and 10 of the 10 ideas.
+Render: `./render_clips.sh l|h x_explainers_v1.py E1_Surface ...`. Sheets: `python qa_sheets.py media/videos/x_explainers_v1/480p15 qa_e1 1`.
+
+| Clip | Length | What it shows | Numbers and their source |
+|---|---|---|---|
+| `E2_Sweep` (v3, `x_explainers_v3.py`) | 21 s | x_t at step 38, then its 2D spectrum. A radius turns once (360°) and takes in the spectrum as it goes: the swept part leaves the disc, so a shrinking fan is left, and the radius line holds the running average of each ring it has swept. After the turn the line is the ring-mean profile; it turns upright and moves into column 38 of the spectrogram. Then (v3) the spectrum and the line leave, the noisy image and the spectrogram grow to fill the frame (each keeps its aspect ratio), and x_t runs from noise to the image in 6 s while the spectrogram fills column by column. Ends on the clean image and the spectral frontier. v2 kept the spectrum and a turn per step in this part (12 s). v1 (an unrolled angle-by-frequency rectangle) was dropped on Brian's feedback. | Climber, same data as M2 (`P2D` 2D power map rescaled per ring to the latent P; the full-turn line uses LS). |
+| `E1_Surface` | 17 s | log SNR of the climber as a 3D surface over step and frequency (compute-scaled rows), in the paper colours. The plane SNR = δ fades in; its cut through the surface is the spectral frontier; our latent's staircase walks along the cut. The surface then sinks onto the plane while the camera turns to top-down: the paper's spectrogram. | `data/sfs_v3.npz` (LS, FRONT, `ours_14`). 3D shading is off so the colours stay the paper's. |
+| `E4_Power` | 20 s | 1000 thumbnails fly from random places into a histogram of band power (smooth left, detailed right, average dashed). The camera zooms into the smoothest 5% and the most detailed 5% (boxed), then two images come out big: a bee-eater (smooth) and a harbour town (detailed). | 1000 random prompts (seed 0) of the main 2K benchmark (`cont_mode_eval/runs/final/4klsdb/2k`, 20,000 prompts). Band power = the paper's ranking (mean ln P, rings 32..128, from the run's power.npz). Tail notes: ours' mean total_s over the shown tail (10.3 s and 17.9 s). Picks 113710 (first grows at step 35, 8.3 s) and 227303 (step 14, 18.0 s). The paper's 5.45× / 3.94× are not used: they do not follow from this run's times alone. Data: `precompute_dist.py`. |
+| `E7_Heuristic` | 15 s | "fixed rules": SPEED, Bottleneck Sampling and RALU in turn on the climber's compute-scaled spectrogram, each with its grid sizes, a badge at each jump (×4 / ÷4 / ×2 tokens), the paper's grey hatch above the frontier and its share of compute spent on noise. Then "traced": ours, 18%. | 61%, 68%, 71%, 18%: compute-axis waste from the paper's FLOP model; schedules as M3 v5 (paper Fig. 2b). |
+| `E9_Text4K` | 23 s | 4K text, full res (left) and ours (right), same prompt and seed. Both zoom in sync (same timing, same zoom) onto each image's own sign, then "✗ misspelled" / "✓ correct". Five prompts: Moonlite Diner, FRIDAY NIGHT FIGHTS, BASE CAMP THREE, SPIN CITY RECORDS, ARRIVING TUESDAY. | Images and OCR boxes: `~/bulk/wd/klein_4k_cont/cinematic_text_v2/aesthetic_train_v2/4k` (Cinematic Text 4K Picks page). Times under each panel: total_s (702 to 705 s full res, 94 to 137 s ours). The OCR reads are rough, so they are not shown. Data: `precompute_text4k.py`. |
+| `E10_Schedules` | 17 s | Eight images from smooth to detailed, one after another, each with its traced schedule (latent side per step) in amber; each leaves a trail in its power colour. Then the schedules of all 1000 images at once (colour = band power rank), and SPEED's one fixed schedule dashed. | `data/dist/all.npz` (K and sizes of each prompt's json). |
+
+v4 (Brian's feedback, 2026-11-19): no hard-coded counts on screen and no resolutions written out; speedups over full res
+instead of seconds or first-grow steps.
+
+- E4 and E10 now use the paper's Table 1 run (Aesthetic-Train-V2, 2K, `s2f2k`, ours = `cont_mode_f6`, full res on the same
+  prompts): its random set of 1000 prompts is Table 1's "All prompts" (4.73×). Data: `precompute_dist_atv2.py` (the run's
+  PNGs are on S3, `bchao/cont_mode_eval/s2f2k/`). E4 tail notes = the paper's tail sets: smoothest 5% 5.45×, most
+  detailed 5% 3.94× (ratio of mean times, reproduces Table 1). E4 picks: hot-air balloon 53626 (5.7×), toy shop 47034
+  (3.3×), each its own full res / ours time. No "1,000 random prompts" caption.
+- E10: each image shows its own speedup over full res; the end plot fills the frame, centred, with "every image traces
+  its own schedule" and the smooth-to-detailed colour bar on top. No counts, no SPEED line.
+- E7: no grid sizes or token counts (y axis "compute per step"); jump badges say "2× jump", "2× drop" or "jump"; a
+  legend for the grey hatch ("wasted: compute spent on noise"); ours has no noise share, its name on two lines and
+  shorter lines with more right margin.
+- E9: under ours, its speedup over full res (5.1× to 7.5×) instead of seconds.
+
+v5 (`x_explainers_v5.py`, Brian's feedback, 2026-11-19):
+
+- New `E1_Slices` (replaces the 3D `E1_Surface`, which read less clearly than the 2D spectrogram and looked see-through
+  while it faded in). The spectrogram (xy, linear frequency rows) with two linked slices: right (yz) one column = the SNR
+  spectrum of the x_t at that step, with the δ line; bottom (xz) one row = one frequency coming out of noise over the
+  steps, with the δ line. Both crossings (white dots) sit on the spectral frontier. Left: the real x_t and its 2D
+  spectrum at the chosen step. The column sweeps steps 38 → 7 → 46 → 38, then the row sweeps frequencies 40 → 6 → 120 → 40.
+- `E9_Text4K`: the zoom ends on the supp figure's crops (fig_supp_4k_extrap.py, Fig. S9): each arm its own square that
+  holds its own OCR text box plus 6% per side, at least 512 px, read from the native 4096 px images (`precompute_text4k.py`).
+- `E10_Schedules`: the images play one after another in a fixed shuffled order (seed 3), faster and faster (n = N^(t/11 s)),
+  each adding its schedule and showing its own speedup over full res; then the plot moves to the centre and fills the
+  frame, with its words on top. Data: `precompute_dist_atv2.py` (order and 512 px copies of the first 16 images).
+
+### E12_Test (2026-11-19, `x_explainers_e12.py`): the test at every step, a clearer M4
+
+| Clip | Length | What it shows | Numbers and their source |
+|---|---|---|---|
+| `E12_Test` | 30 s | Part 1, side by side, the climber at step 39 (left) and step 41 (right), both on the same latent (the two steps of paper Fig. 3). Each panel: x̂0 at its latent size (to scale), and the power plot: the resolved low frequencies (white dots), the estimate through them (solid amber) and extended past them (dashed) to the latent's edge, the noise floor at the next step (blue), and the estimate at the edge. Left: below the floor (hollow dot), "keep". Right: above the floor (amber dot), "grow"; the dashed line runs on to the first ring below the floor (orange dot, "new edge"), an arrow moves the edge out, and x̂0 grows to the new latent. Part 2, after a dip to black: one continuous run of all 50 steps. x̂0 at its latent size, the same test each step (keep: hollow dot; grow: amber dot, orange new edge, arrow), "too noisy to read yet" before the rule can read anything (steps 1 to 16), "full size" for the last steps, and the traced latent size on the compute-scaled spectrogram filling in. | `data/e12_rule.json` from `precompute_e12.py`: the paper's Fig. 3 code (`figure_scripts/fig5_v10.py` make_rule and its state logic, capped at ring 128) on the paper's rule inputs (`figures/fig5_frontier/rule_inputs_14.npz`). Asserts: every estimate equals the release run's trace, every keep / grow equals the shipped decision (decision "mode": ln P̂ − sd² + ln u vs the floor ln P*(σ at the next step; δ)), and every new edge equals the first ring past the edge below the line. The line and the dots include ln u, as the shipped test does. The solid part through the dots is drawing only (a cubic in ln frequency pinned to the estimate at the last resolved ring, as paper Fig. 3). x̂0: `data/capture_v3/14` (same schedule). Known mismatch, as in M4: the first grow (step 20) comes while the true frontier is still well inside the latent; the rule's early estimate is high. The clip shows the rule as it ran. Paper Eqs. 8/9 test P̂ without u; the shipped rule (shown) uses P̂ u (the paper's TODO(u-hat)). |
+
+v6 (2026-11-19), `x_explainers_v6.py` (= v5 + E11):
+
+| Clip | Length | What it shows | Numbers and their source |
+|---|---|---|---|
+| `E11_Resolution` | 25 s | "More pixels, more gain". The same prompt (cinematic_v2 #8, tomato bassist) at 1K, then 2K, then 4K. Each time ours' x_t grows to scale from noise in the same square, while two bars (full res, ours) race on one wall clock (slow until ours is done, then fast), and the speedup appears in purple; a row under it keeps the speedups so far. At 4K: "past the size the model was trained at". Dip to black between resolutions. Ending: six other prompts, each with its 1K / 2K / 4K speedup bars, under "more pixels, more gain" and the averages. | Timed runs, both arms back to back: 1K new (job `cinev2-1k`, `rhoda_cinev2_1k.sh`), 2K and 4K stored. Walk: 1.4× / 4.7× / 6.5×. Averages over the 58 shared prompts (ratio of mean total_s): 1K 1.65×, 2K 4.77×, 4K 6.75× (findings/2026-11-19_cinev2-speedup-by-resolution.md). Frames from the preview runs (schedule checked against the timed run). Data: `precompute_res.py`. |
+
+`E1_Views` (`x_explainers_e1.py`, 2026-11-20; supersedes E1_Surface and E1_Slices, which Brian did not want). One object,
+seen along each axis: the spectrogram (top-down) rises into the 3D log-SNR surface (step × frequency × SNR), seen from
+the high-frequency side so the noise valley is in front of the signal ridge. Then the camera looks along the frequency
+axis: the surface becomes one curve per frequency ("one frequency over time"), one frequency picked out in amber with a
+dot where it crosses δ. Then along the step axis: one curve per step, early blue to late red ("the spectrum of each x_t"),
+one step picked out next to the real x_t and its 2D spectrum and swept (steps 38 → 9 → 48 → 38) with its δ crossing
+(the frontier frequency). Last, top-down again: the spectrogram, with the spectral frontier and our latent's staircase.
+Frequency axis: linear, so the yz view's frequency matches the radius of the 2D spectrum image (the compute axis
+squeezes the low rings). No surface FadeIn (the fade made the surface see-through); 3D shading off; focal distance 80
+(near orthographic). Fixed-in-frame mobjects are drawn at (point − frame_center), so the side views keep frame_center
+x, y at 0. Data: `data/sfs_v3.npz` (LS, FRONT, `ours_14`), full-res x_t frames, `P2D`.
+
+### E13_ComputeAxis (2026-11-20, `x_explainers_e13.py`, ~27 s)
+
+Why the spectrogram's y axis can be re-spaced so that area = compute. Main idea (Brian): by Nyquist, frequency and
+resolution are tied, so height = resolution² = tokens, and area = compute.
+
+1. A latent of side n (amber square, token cells while legible) and the climber's real 2D spectrum, cut to radius n/2,
+   grow together: "side n holds frequencies up to n/2".
+2. Tokens vs frequency (a parabola) with the chain "frequency w → resolution: side 2w → squared → w² tokens". Header:
+   "height = resolution² = tokens".
+3. The climber's spectrogram re-spaces from linear frequency rows to y = (w/128)²: frequency ticks left, token ticks right.
+   "each extra ring at a high frequency costs many more tokens".
+4. Area under full res (grey) and under ours (amber): "full res area ÷ ours = 5.4×" next to "measured: 5.3× faster".
+5. Footnote: the rows move a little more to the paper's FLOP-model axis (attention); "compute: 5.8× less". End card:
+   "height = resolution² = tokens / so area = compute".
+
+Numbers: token ratio 5.36× (50 × 128² / Σ (side/2)² over `ours_14`, image tokens only); FLOP ratio 5.80× (50 / Σ cost(side),
+sfs_v3 axis_y = F(2w)/F(256), F = aT + bT², T = (n/2)² + 512); measured end to end 5.33× (70.5 / 13.2 s; denoise only
+5.54×). The token area ratio is closer to the measured speedup than the FLOP ratio; the FLOP model counts transformer FLOPs
+only, while the measured time also has text encoding, decode and the rule.
+
+### E1_Views v2 (`x_explainers_e1_v2.py`, 2026-11-20, Brian's choices)
+
+40 s. Supersedes E1_Views v1 (`x_explainers_e1.py`, kept). Climber (cinematic 14), `data/sfs_v3.npz`, linear frequency
+axis (it matches the ring radius on the 2D spectrum).
+
+1. **Built from x_t slices** ("each step adds one slice"). Left, fixed in frame: x_t and its 2D spectrum, with the step
+   number. For steps 1 to 3 a ring sweeps out over the 2D spectrum while that step's ring-mean curve (log SNR against
+   frequency) draws along it, standing up at its step in 3D. Then steps 4 to 50 add their curves faster and faster.
+   When all 50 are in, the surface faces fill in under the curves (opaque at once, not faded) and the curves go:
+   "the slices make one surface".
+2. **"One frequency over time"**: the camera looks along the frequency axis; one curve per frequency (thin, SNR
+   coloured). For a low, a middle and a high frequency in turn, its ring is drawn on the real 2D spectrum (ring colour
+   = its SNR at that step), and a dot traces its curve as x_t denoises; an amber dot and "out of noise at step k" mark
+   its δ crossing (steps 14, 34, 45). "Low frequencies come out of the noise first, high ones last: this spread is the
+   spectral frontier."
+3. **"The spectrum of each x_t"**: the camera looks along the step axis; one curve per step. The highlighted step's
+   curve, x_t and 2D spectrum sweep from step 38 to 9 to 48 and back; an amber dot on δ and an amber ring on the
+   spectrum mark the spectral frontier.
+4. **"Seen from above: the spectrogram"**, with the spectral frontier and our latent size.
+
+The 3D axes (step, frequency, SNR) stay on in every 3D view, labels facing the camera; a label is hidden only when
+its axis points at the camera. Every curve keeps the paper's RdBu SNR colours (white at δ); no plain white curves.
+Fix: the step label is rebuilt in place each frame and re-registered as fixed-in-frame (a label that gained a digit
+drew one glyph in 3D space, "s ep 15").

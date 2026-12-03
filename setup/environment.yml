@@ -1,0 +1,17 @@
+# Conda environment for every animation in this repo.
+# Create:   conda env create -f setup/environment.yml
+# Use:      conda activate anim
+name: anim
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11        # conda-forge manim 0.19.1 needs python 3.11 or newer
+  - manim=0.19.1
+  - pillow=11.1        # Pillow 13 breaks manim 0.19.1 ImageMobject ("Invalid mode for data type")
+  - numpy
+  - scipy
+  - ffmpeg
+  - fontconfig
+  - matplotlib         # colormaps and plots in many scripts
+  - py-opencv          # a few lot_diffusion_sandbox clips
+  - pymupdf            # scripts that read paper PDFs (import fitz)
