@@ -9,6 +9,7 @@ and writes the result back to the page.
 Usage (state = state.json, or the folder that ArtifactData list wrote with out_dir):
   python3 gemini.py plan   --state DB_DIR --task task.txt [--out out.md]
   python3 gemini.py edit   --state DB_DIR [--out edits.json]
+  python3 gemini.py rewrite --state DB_DIR --task task.txt [--out out.md]   # Hydrogen, free-form rewrite task
   python3 gemini.py writes --state DB_DIR --edits edits.json --out writes.json   # batch for ArtifactData
 
 Loop for "apply the comments":
@@ -29,7 +30,7 @@ RUNS = HERE / "runs"
 PAPER = Path("/home/bchao/wavelet-diffusion/submission/adaptive-speed-cvpr2027/sec")
 CLIP_README = HERE.parent / "clips" / "README.txt"
 AGY = os.path.expanduser("~/.local/bin/agy-paid")
-MODELS = {"plan": "gemini-4-neon-high", "edit": "gemini-4-hydrogen-high"}
+MODELS = {"plan": "gemini-4-neon-high", "edit": "gemini-4-hydrogen-high", "rewrite": "gemini-4-hydrogen-high"}
 
 STYLE = """Writing rules for every post:
 - Plain English: short sentences, active voice, plain words. No em-dashes, no semicolons.
@@ -50,7 +51,13 @@ FACTS = """FACTS outside the paper text (from research notes; usable as written)
 - Ablation: per-image timing on a fixed 2-stage ladder reaches 2.80x; tracing the frontier in small steps reaches 4.73x.
 - Wan2.2-TI2V-5B at 4x its native pixel count: 1.90x. Self-Forcing (4-step, 720p): 1.42x.
 - Full resolution spends 83% of its compute on noise-dominated frequencies (clip M3).
-- Overhead: a couple of FFTs per step, no extra network calls, no training."""
+- Overhead: a couple of FFTs per step, no extra network calls, no training.
+- 2K image quality: comparable to full resolution; at the same speed it beats TeaCache, Bottleneck Sampling and RALU.
+- Stacking: 2.5x faster than 4-step distilled FLUX.2 [klein] alone, 2.8x faster than TeaCache alone, 4.0x faster than SpargeAttn alone.
+- Video: 1.46x on Wan2.2-TI2V-5B (bidirectional), 1.42x on Self-Forcing (autoregressive), comparable video quality.
+- M1_Race clip: climber prompt, full resolution 70.5 s vs ours 13.2 s (5.3x) on one wall clock.
+- SPEED = Spectral Progressive Diffusion (Xiao, Chao, Yariv, Wetzstein, arXiv 2605.18736), Brian's earlier paper.
+  Its venue is not confirmed in our sources: keep Brian's "(NeurIPS 2026)" but flag it."""
 
 
 def paper_text():
@@ -120,7 +127,7 @@ def run(mode, prompt, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["plan", "edit", "writes"])
+    ap.add_argument("mode", choices=["plan", "edit", "writes", "rewrite"])
     ap.add_argument("--edits")
     ap.add_argument("--versions", default="", help="writes: col/id=version,... from the ArtifactData list result "
                     "(out_dir files do not carry the version)")
@@ -139,9 +146,9 @@ def main():
            f"(CVPR 2027 submission). Do not edit any files. Answer in the chat only.\n\n{STYLE}\n\n{FACTS}\n\n"
            f"PAPER TEXT (abstract and introduction):\n{paper_text()}\n\nVIDEO CLIPS available to pair with posts:\n"
            f"{clip_catalog()}\n\nCURRENT THREADS:\n{thread_text(state)}\n")
-    if a.mode == "plan":
+    if a.mode in ("plan", "rewrite"):
         task = Path(a.task).read_text() if a.task and os.path.exists(a.task) else (a.task or "")
-        run("plan", ctx + "\n\nTASK:\n" + task, a.out)
+        run(a.mode, ctx + "\n\nTASK:\n" + task, a.out)
     else:
         open_c = [c for c in state.get("comments", []) if c.get("status", "open") == "open"]
         if not open_c:
