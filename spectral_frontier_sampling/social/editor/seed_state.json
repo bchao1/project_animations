@@ -1,0 +1,255 @@
+{
+ "threads": [
+  {
+   "id": "master",
+   "name": "Master thread",
+   "account": "@GordonWetzstein",
+   "lane": "Main launch",
+   "order": 1
+  },
+  {
+   "id": "brian",
+   "name": "Brian quote thread",
+   "account": "@BrianCChao",
+   "lane": "Origin and lineage",
+   "order": 2
+  },
+  {
+   "id": "austin",
+   "name": "Austin quote thread",
+   "account": "@austinthchi",
+   "lane": "Skeptic to evidence",
+   "order": 3
+  },
+  {
+   "id": "author3",
+   "name": "Senior co-author quote thread",
+   "account": "@<author3>",
+   "lane": "Question to vision",
+   "order": 4
+  }
+ ],
+ "posts": [
+  {
+   "id": "master-01",
+   "thread": "master",
+   "order": 1,
+   "label": "1/9",
+   "text": "Diffusion models become really slow at high resolution because DiT compute grows with every token. Progressive samplers help, but they still waste a lot of compute by growing the resolution 2x or 4x at a time, and use the same resolution schedule for each image. Does an image of a foggy lake require the same compute as a dense …?\n\nWe introduce Spectral Tracing, a progressive-resolution sampler that grows the latent with each image’s own spectral frontier.",
+   "clip": "M1_Race",
+   "source": "Brian draft 2026-12-05",
+   "ref": "Does a foggy lake need the same compute as a brick wall? Their fine detail emerges from noise at very different times.\n\nIntroducing Spectral Tracing: a training-free sampler that watches each image form and grows the latent only when new detail appears. No fixed stages. 4.7× faster at 2048².\n\n1/8🧵"
+  },
+  {
+   "id": "master-02",
+   "thread": "master",
+   "order": 2,
+   "label": "2/9",
+   "text": "We first analyze the spectrogram …",
+   "clip": "M2_Spectrogram",
+   "source": "Brian draft 2026-12-05",
+   "ref": "Every image has its own spectral frontier: the highest frequency that rises above the noise at each denoising step.\n\nIn a diffusion spectrogram, each column is one step and each row is one spatial frequency. Color marks noise versus signal. Coarse shapes turn into signal early, fine detail late, and the frontier between them shifts from image to image."
+  },
+  {
+   "id": "master-03",
+   "thread": "master",
+   "order": 3,
+   "label": "3/9",
+   "text": "With this spectrogram analysis, we identify why prior progressive sampling approaches are still highly wasteful. Our key idea ties the frontier to the resolution of the image through the Nyquist Theorem: a latent of resolution n x n can only hold frequencies up to n/2. Every token above the frontier is compute spent on pure noise.",
+   "clip": "M3_Waste",
+   "source": "Brian draft 2026-12-05",
+   "ref": "A latent of side n holds frequencies up to n/2 (the Nyquist limit). Every token above the spectral frontier computes pure noise.\n\nSpectral Tracing keeps the latent just above each image's frontier, step by step. Smooth images stay small for most of the run, while detailed ones grow early. The number and size of stages come from sampling, not a hand-tuned schedule."
+  },
+  {
+   "id": "master-04",
+   "thread": "master",
+   "order": 4,
+   "label": "4/9",
+   "text": "Prior approaches are sub-optimal in two aspects. Each 2x jump in resolution adds a whole octave of frequencies that are still noise, and an average schedule grows a smooth image too early and a detailed one too late.\n\nWe thus size the latent just above each image’s current spectral frontier.",
+   "clip": "E7_Heuristic",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "master-05",
+   "thread": "master",
+   "order": 5,
+   "label": "5/9",
+   "text": "Is finding the frontier *while* sampling a chicken-and-egg problem? No! The spectral power is correlated across frequencies, so we use the already resolved low frequencies to infer the current latent’s frontier in closed form. When the frontier rises above noise, the latent grows just by a few tokens instead of a full 2x jump to minimize wasting compute on still noisy frequencies.",
+   "clip": "M4_Trace",
+   "source": "Brian draft 2026-12-05",
+   "ref": "How does Spectral Tracing find the frontier while sampling?\n\nAt each step, the model's clean estimate already resolves the low frequencies, and spectral power correlates across frequencies. We infer power at the latent's edge in closed form. When it rises above noise, the latent grows by a few tokens.\n\nSmooth prompts run 5.45× faster (bottom 5%). Detailed ones run 3.94× faster (top 5%)."
+  },
+  {
+   "id": "master-06",
+   "thread": "master",
+   "order": 6,
+   "label": "6/9",
+   "text": "Spectral Tracing requires no training and no extra network calls, just a couple of FFTs at each diffusion step. On …",
+   "clip": "M5_Results",
+   "source": "Brian draft 2026-12-05",
+   "ref": "Spectral Tracing needs no training and no extra network calls.\n\nOn FLUX.2 [klein] at 2048², it samples 4.7× faster than full resolution with comparable quality. At the same speed, it beats TeaCache, Bottleneck Sampling and RALU in image quality.\n\nIt also works on video: 1.46× faster on Wan2.2-TI2V-5B and 1.42× faster on the autoregressive Self-Forcing."
+  },
+  {
+   "id": "master-07",
+   "thread": "master",
+   "order": 7,
+   "label": "7/9",
+   "text": "Bonus: Spectral Tracing works past a model's training resolution, where full-resolution sampling breaks.\n\nAt 4096², above FLUX.2 [klein]'s 4 MP training size, full-resolution sampling misspells signs, breaks layouts and repeats strips at the edge. Time-matched TeaCache, Bottleneck Sampling and RALU break too.\n\nSpectral Tracing sets the layout on a small latent and reaches 4K only for the last steps. It is 6.75× faster and spells text right more often.",
+   "clip": "E9_Text4K",
+   "source": "draft 3 (not in Brian's new version)",
+   "ref": ""
+  },
+  {
+   "id": "master-08",
+   "thread": "master",
+   "order": 8,
+   "label": "8/9",
+   "text": "Spectral Tracing only changes latent size, so it stacks with accelerators that cut steps, cache features or sparsify attention.\n\nCombined, it is 2.5× faster than 4-step distilled FLUX.2 [klein] alone, 2.8× faster than TeaCache alone, and 4.0× faster than SpargeAttn alone.",
+   "clip": "M7_Stacks",
+   "source": "draft 3 (not in Brian's new version)",
+   "ref": ""
+  },
+  {
+   "id": "master-09",
+   "thread": "master",
+   "order": 9,
+   "label": "9/9",
+   "text": "Work led by @BrianCChao and @<austin>, together with @<author3>, @<author4> and @GordonWetzstein\n\n📄 Paper: https://arxiv.org/abs/<id>\n🌐 Project page: https://<project-page>",
+   "clip": "",
+   "source": "draft 3 (not in Brian's new version)",
+   "ref": ""
+  },
+  {
+   "id": "brian-01",
+   "thread": "brian",
+   "order": 1,
+   "label": "1/7",
+   "text": "Spectral Tracing is the ultimate form of progressive sampling for diffusion models. Check @GordonWetzstein’s thread for the full breakdown.",
+   "clip": "M1G_Gallery",
+   "source": "Brian draft 2026-12-05",
+   "ref": "This project started with a simple question: why pick a diffusion model's resolution schedule before we know what the image looks like?\n\nIn Spectral Tracing, each image decides. At every step, the sampler reads the spectrum of the model's clean estimate and grows the latent when new frequencies leave the noise. No training, no extra network calls.\n\nFull breakdown in @GordonWetzstein's post below:"
+  },
+  {
+   "id": "brian-02",
+   "thread": "brian",
+   "order": 2,
+   "label": "2/7",
+   "text": "Our previous work, Spectral Progressive Diffusion (NeurIPS 2026), grows the image resolution throughout denoising in a training-free setting based on spectral autoregression. It was a clean idea, but we were always curious — why does prior progressive samplers, including ours, have to grow resolution along fixed stages (1/4, 1/2, 1) and for all samples?",
+   "clip": "E10_Schedules",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "brian-03",
+   "thread": "brian",
+   "order": 3,
+   "label": "3/7",
+   "text": "The answer is, they don’t! We develop a training-free sampler for pre-trained image and video generation models that …",
+   "clip": "E12_Test",
+   "source": "Brian draft 2026-12-05",
+   "ref": "[2/3] How does Spectral Tracing detect a new frequency before the image is done?\n\nAt every step, the denoiser already predicts the clean image. Its low frequencies are clear, and power at nearby frequencies moves together. A few low rings of its spectrum predict the power at the latent's edge in closed form."
+  },
+  {
+   "id": "brian-04",
+   "thread": "brian",
+   "order": 4,
+   "label": "4/7",
+   "text": "Spectral Tracing works for both image and video generation, and we evaluate on .. More importantly, the speedup of our method scales with resolution and the number of tokens, achieving 1.4X speedup for 1k image genration and over 6x speedup 4k image generation.",
+   "clip": "E11_Resolution",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "brian-05",
+   "thread": "brian",
+   "order": 5,
+   "label": "5/7",
+   "text": "Interestingly, Spectral Tracing allows the model to extrapolate beyond its native resolution. Here, we show how Spectral Tracing successfully generates coherent 4K generation while full-resolution breaks.",
+   "clip": "E9_Text4K",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "brian-06",
+   "thread": "brian",
+   "order": 6,
+   "label": "6/7",
+   "text": "Furthermore, since progressive sampling is orthogonal to other diffusion acceleration approaches, Spectral Tracing stacks with distillation, sparse attention, and feature caching methods, achieving even higher speedups compared to those methods alone!",
+   "clip": "M7_Stacks",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "brian-07",
+   "thread": "brian",
+   "order": 7,
+   "label": "7/7",
+   "text": "This is the my last project in the “token-efficient diffusion” lineage of works, and will most likely be my last PhD paper. I had an amazing time co-leading this project with the brilliant @austinthchi, alongside … ",
+   "clip": "",
+   "source": "Brian draft 2026-12-05",
+   "ref": ""
+  },
+  {
+   "id": "austin-01",
+   "thread": "austin",
+   "order": 1,
+   "label": "1/3",
+   "text": "Fixed resolution schedules force every image onto the same compute budget before a single denoising step runs.\n\nOur new work, Spectral Tracing, builds the schedule during sampling, per image: NO hand-set stages, NO tuning, NO training.\n\n(See full thread below)",
+   "clip": "E13_ComputeAxis",
+   "source": "draft 3",
+   "ref": ""
+  },
+  {
+   "id": "austin-02",
+   "thread": "austin",
+   "order": 2,
+   "label": "2/3",
+   "text": "[2/3] Is per-image timing enough? We gave a fixed 2-stage ladder (half, then full resolution) our per-image timing. It reaches 2.80× over full resolution. Tracing the frontier in small steps reaches 4.73×.\n\nBoth pieces matter: when to grow, and growing by just enough.",
+   "clip": "E4_Power",
+   "source": "draft 3",
+   "ref": ""
+  },
+  {
+   "id": "austin-03",
+   "thread": "austin",
+   "order": 3,
+   "label": "3/3",
+   "text": "[3/3] The honest limit of Spectral Tracing: speedup depends on content and resolution headroom. Dense scenes grow early (3.94× on the most detailed 5% of prompts). On 4-step Self-Forcing at 720p, video models only tolerate a 1.5× latent growth per side, giving 1.42×.",
+   "clip": "M8_Video",
+   "source": "draft 3",
+   "ref": ""
+  },
+  {
+   "id": "author3-01",
+   "thread": "author3",
+   "order": 1,
+   "label": "1/3",
+   "text": "Why pay full compute to denoise details an image does not even have?\n\nIn our new work, Spectral Tracing, we introduce a sampler that spends compute only on frequencies emerging from noise, following how diffusion builds an image from coarse to fine. (See full thread below)",
+   "clip": "E1_Surface",
+   "source": "draft 3",
+   "ref": ""
+  },
+  {
+   "id": "author3-02",
+   "thread": "author3",
+   "order": 2,
+   "label": "2/3",
+   "text": "[2/3] The spectral frontier is a property of each image, not the model. Under identical settings, smooth scenes like fog, open sand or plain backdrops stay on a small latent for most steps (5.45× faster on the smoothest 5%), while dense scenes grow early.",
+   "clip": "E1_Views",
+   "source": "draft 3",
+   "ref": ""
+  },
+  {
+   "id": "author3-03",
+   "thread": "author3",
+   "order": 3,
+   "label": "3/3",
+   "text": "[3/3] Where Spectral Tracing goes next: higher resolutions and longer videos, where the gap between the full grid and the frontier is widest. At 2× the native resolution of Wan2.2-TI2V-5B (4× the pixels), it is already 1.90× faster than full resolution.",
+   "clip": "E2_Sweep",
+   "source": "draft 3",
+   "ref": ""
+  }
+ ],
+ "comments": []
+}

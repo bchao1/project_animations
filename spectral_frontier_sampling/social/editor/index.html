@@ -1,0 +1,487 @@
+<title>Spectral Tracing Thread Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one row per post, the post text (left) beside its clip (right); threads stacked; notes from Gemini on top. */
+:root {
+  --bg: #f4f5f8; --panel: #ffffff; --ink: #161a24; --muted: #5d6475; --line: #dcdfe7;
+  --noise: #2f54c9; --noise-soft: #e6ebfb; --signal: #c8442b; --signal-soft: #fbe9e5;
+  --ok: #24785a; --ok-soft: #e2f3ec; --amber: #9a6400; --amber-soft: #fbf0d9;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f121a; --panel: #171b26; --ink: #e7e9f0; --muted: #9aa1b3; --line: #2a3040;
+  --noise: #7f9cff; --noise-soft: #1d2645; --signal: #ff8a70; --signal-soft: #3a211c;
+  --ok: #5fcf9f; --ok-soft: #16332a; --amber: #f0b44c; --amber-soft: #352a15; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f121a; --panel: #171b26; --ink: #e7e9f0; --muted: #9aa1b3; --line: #2a3040;
+  --noise: #7f9cff; --noise-soft: #1d2645; --signal: #ff8a70; --signal-soft: #3a211c;
+  --ok: #5fcf9f; --ok-soft: #16332a; --amber: #f0b44c; --amber-soft: #352a15; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 12px; }
+h1 { font: 600 20px/1.2 var(--display); margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--noise); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--noise-soft); color: var(--noise); border-color: var(--noise); }
+.status { margin-left: auto; font: 12px/1.3 var(--mono); color: var(--muted); }
+.status b { color: var(--ink); font-weight: 500; }
+.how { margin: 18px 0 8px; color: var(--muted); font-size: 13.5px; max-width: 980px; }
+.how strong { color: var(--ink); font-weight: 600; }
+.notes { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 12px 0 8px; }
+.notes > summary { cursor: pointer; padding: 12px 16px; font: 600 15px var(--display); list-style: none; display: flex; gap: 10px; align-items: center; }
+.notes > summary::-webkit-details-marker { display: none; }
+.notes > summary .tag { font: 500 11px var(--mono); color: var(--noise); background: var(--noise-soft); padding: 3px 7px; border-radius: 5px; }
+.note { padding: 4px 18px 16px; border-top: 1px solid var(--line); }
+.note-meta { font: 12px var(--mono); color: var(--muted); margin: 10px 0 4px; }
+.md { max-width: 900px; font-size: 14px; }
+.md h3, .md h4 { font: 600 15px var(--display); margin: 16px 0 6px; }
+.md p { margin: 6px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 22px; }
+.md code { font: 12.5px var(--mono); background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.md .tbl { overflow-x: auto; margin: 8px 0; }
+.md table { border-collapse: collapse; font-size: 13px; }
+.md th, .md td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+.md th { background: var(--bg); font-weight: 600; }
+section.thread { margin-top: 30px; }
+.thread-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+.thread-head h2 { font: 600 19px/1.2 var(--display); margin: 0; }
+.thread-head .acct { font: 13px var(--mono); color: var(--noise); }
+.thread-head .lane { font-size: 13px; color: var(--muted); }
+.post { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+.post.has-open { border-color: var(--amber); }
+.pt { padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pv { padding: 14px 16px; min-width: 0; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--bg) 45%, var(--panel)); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.num { font: 600 15px var(--display); }
+.src { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; border-radius: 5px; }
+.src.old { color: var(--amber); border-color: var(--amber); }
+.count { font: 12px var(--mono); color: var(--muted); }
+.count.long { color: var(--amber); }
+.save { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
+.save.dirty { color: var(--amber); } .save.err { color: var(--signal); }
+textarea.text { width: 100%; min-height: 110px; resize: vertical; font: 15px/1.55 var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+textarea.text:focus, textarea.cbody:focus, select:focus-visible, button:focus-visible, video:focus-visible { outline: 2px solid var(--noise); outline-offset: 1px; }
+.stub { color: var(--signal); font: 12px var(--mono); }
+.btn { font: 500 12.5px var(--sans); padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--noise); color: var(--noise); }
+.btn.primary { background: var(--noise); border-color: var(--noise); color: #fff; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 6px; }
+.btn.ghost:hover { color: var(--signal); }
+details.sub > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+details.sub pre { white-space: pre-wrap; font: 13px/1.5 var(--sans); background: var(--bg); padding: 8px 10px; border-radius: 7px; margin: 6px 0 0; }
+.ver { border-top: 1px dashed var(--line); padding: 6px 0; }
+.ver .vm { font: 11.5px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.comments { display: flex; flex-direction: column; gap: 6px; }
+.cm { border-left: 3px solid var(--amber); background: var(--amber-soft); border-radius: 0 7px 7px 0; padding: 7px 10px; font-size: 13.5px; }
+.cm.done { border-left-color: var(--ok); background: var(--ok-soft); }
+.cm.dismissed { opacity: 0.6; border-left-color: var(--line); background: var(--bg); }
+.cm .cmeta { font: 11.5px var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.cm .quote { font-style: italic; color: var(--muted); margin: 2px 0; }
+.cm .reply { margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); color: var(--muted); }
+.cm .reply b { color: var(--ink); font-weight: 600; }
+.tlink { font: 11.5px var(--mono); color: var(--noise); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.composer { display: flex; flex-direction: column; gap: 6px; background: var(--noise-soft); border-radius: 8px; padding: 8px 10px; }
+.composer .ctarget { font: 12px var(--mono); color: var(--noise); }
+textarea.cbody { width: 100%; min-height: 60px; resize: vertical; font: 14px/1.45 var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+select.clip { font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; max-width: 100%; }
+video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 7px; display: block; }
+.noclip { aspect-ratio: 16 / 9; max-width: 100%; border: 1px dashed var(--line); border-radius: 7px; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 10px; }
+.cdesc { font-size: 12.5px; color: var(--muted); }
+.dup { font: 11.5px var(--mono); color: var(--signal); background: var(--signal-soft); padding: 3px 7px; border-radius: 5px; }
+.empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 28px; color: var(--muted); margin-top: 24px; }
+.addpost { margin: 2px 0 0; }
+@media (max-width: 860px) {
+  .post { grid-template-columns: minmax(0, 1fr); }
+  .pv { border-left: 0; border-top: 1px solid var(--line); }
+  .status { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Spectral Tracing <span>Thread Editor</span></h1>
+    <div class="filters" id="filters" role="group" aria-label="Show thread"></div>
+    <div class="status" id="status">Connecting to the shared store…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="how"><strong>How edits work.</strong> Type in a post and it saves by itself. To ask for a change, select words and press <strong>Comment on text</strong>, or pause a clip and press <strong>Comment at 0:07</strong>. Then tell Claude Code “apply the comments”. Claude sends text changes to Gemini 4 Hydrogen and planning questions to Gemini 4 Neon, then writes the new text here. The old text stays under History.</p>
+  <div id="notes"></div>
+  <div id="threads"></div>
+</main>
+
+<script>
+const CLIPS = {
+  M1_Race: "13 s. Full resolution and ours from noise to image on one wall clock: 70.5 s vs 13.2 s (5.3x).",
+  M1G_Gallery: "20 s. Ours only: six 2K images, then six 4K images, each latent on its own schedule.",
+  M2_Spectrogram: "21 s. A noisy image becomes its 2D spectrum, the spectrogram fills step by step, the frontier is drawn.",
+  M3_Waste: "15 s. Spectrogram height is compute per step. Full resolution spends 83% of its compute on noise.",
+  M4_Trace: "19 s. At each step the method tests the spectrum and keeps or grows the latent.",
+  M5_Results: "18 s. Paper Fig. 4: full res, TeaCache, Bottleneck, RALU, SPEED, ours at 2K and 4K with speedups.",
+  M7_Stacks: "12 s. Paper Fig. 7: ours added to a 4-step distilled model, TeaCache and SpargeAttn.",
+  M8_Video: "19 s. Wan2.2-TI2V-5B and Self-Forcing, full resolution vs ours.",
+  E1_Views: "38 s. The spectrogram built from slices: spectrum per step, and each frequency over time.",
+  E1_Slices: "18 s. The spectrogram with two linked slices. Both crossings sit on the frontier.",
+  E1_Surface: "17 s. The spectrogram as a 3D surface. Its cut with the noise-floor plane is the frontier.",
+  E2_Sweep: "21 s. One spectrogram column from the ring averages of a 2D spectrum.",
+  E4_Power: "20 s. 1000 images sorted smooth to detailed, and the speedup of each tail.",
+  E7_Heuristic: "15 s. Fixed schedules (SPEED, Bottleneck, RALU) against our traced schedule.",
+  E9_Text4K: "22 s. Text in 4K images: full resolution vs ours, zoomed onto each sign.",
+  E10_Schedules: "17 s. Each image traces its own schedule. Smooth grow late, detailed grow early.",
+  E11_Resolution: "24 s. One prompt at 1K, 2K, 4K. Speedup grows with resolution: 1.4x, 4.7x, 6.5x.",
+  E12_Test: "28 s. The keep-or-grow test at every step (clearer version of M4).",
+  E13_ComputeAxis: "27 s. Why the frequency axis can be re-spaced so that area is compute."
+};
+const THREAD_FALLBACK = [
+  { id: "master", name: "Master thread", account: "@GordonWetzstein", lane: "Main launch", order: 1 },
+  { id: "brian", name: "Brian quote thread", account: "@BrianCChao", lane: "Origin and lineage", order: 2 },
+  { id: "austin", name: "Austin quote thread", account: "@austinthchi", lane: "Skeptic to evidence", order: 3 },
+  { id: "author3", name: "Senior co-author quote thread", account: "@<author3>", lane: "Question to vision", order: 4 }
+];
+const AGENTS = { claude: "Claude Code", "gemini-hydrogen": "Gemini 4 Hydrogen", "gemini-neon": "Gemini 4 Neon" };
+
+const S = { db: null, user: null, myId: null, canWrite: true, threads: [], posts: new Map(), comments: [], versions: [], notes: [],
+  filter: "all", rows: new Map(), structureKey: "", loaded: false, names: {} };
+try { S.filter = localStorage.getItem("st-editor-filter") || "all"; } catch (e) {}
+
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids) if (c != null) el.append(c);
+  return el;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function fmtT(t) { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, "0")}`; }
+function fmtWhen(iso) { if (!iso) return ""; try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return iso; } }
+function xlen(s) {
+  const t = s.replace(/https?:\/\/\S+/g, "x".repeat(23));
+  let n = 0; for (const ch of t) n += /\p{Extended_Pictographic}/u.test(ch) ? 2 : 1; return n;
+}
+function who(id) { if (!id) return "someone"; if (AGENTS[id]) return AGENTS[id]; return S.names[id] || (id === S.myId ? "you" : "a teammate"); }
+
+/* tiny markdown for Gemini notes: headings, lists, tables, bold, code. Input is escaped first. */
+function md(src) {
+  const lines = String(src).replace(/\r/g, "").split("\n"); let out = "", i = 0;
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*\|/.test(l)) {
+      const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out += '<div class="tbl"><table>' + body.map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table></div>";
+      continue;
+    }
+    let m;
+    if ((m = l.match(/^#{1,6}\s+(.*)/))) { out += `<h4>${inline(m[1])}</h4>`; i++; continue; }
+    if (/^\s*[-*]\s+/.test(l)) { out += "<ul>"; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) out += `<li>${inline(lines[i++].replace(/^\s*[-*]\s+/, ""))}</li>`; out += "</ul>"; continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { out += "<ol>"; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) out += `<li>${inline(lines[i++].replace(/^\s*\d+[.)]\s+/, ""))}</li>`; out += "</ol>"; continue; }
+    if (!l.trim()) { i++; continue; }
+    const para = []; while (i < lines.length && lines[i].trim() && !/^(\s*[|#]|\s*[-*]\s|\s*\d+[.)]\s)/.test(lines[i])) para.push(lines[i++]);
+    out += `<p>${inline(para.join(" "))}</p>`;
+  }
+  return out;
+}
+
+function setStatus(text) { $("#status").textContent = text; }
+function refreshStatus() {
+  const open = S.comments.filter(c => (c.status || "open") === "open").length;
+  const st = $("#status"); st.textContent = "";
+  st.append(h("b", { text: String(S.posts.size) }), " posts · ", h("b", { text: String(open) }), ` open comment${open === 1 ? "" : "s"}`);
+}
+
+function threadsSorted() { const t = S.threads.length ? S.threads : THREAD_FALLBACK; return [...t].sort((a, b) => (a.order || 0) - (b.order || 0)); }
+function postsOf(tid) { return [...S.posts.values()].filter(p => p.thread === tid).sort((a, b) => (a.order || 0) - (b.order || 0)); }
+function clipUses() { const m = {}; for (const p of S.posts.values()) if (p.clip) (m[p.clip] = m[p.clip] || []).push(p); return m; }
+function labelOf(p) { const list = postsOf(p.thread); const t = threadsSorted().find(x => x.id === p.thread); return `${(t && t.name) || p.thread} ${list.indexOf(p) + 1}/${list.length}`; }
+
+function renderFilters() {
+  const f = $("#filters"); f.textContent = "";
+  const opts = [{ id: "all", name: "All threads" }, ...threadsSorted().map(t => ({ id: t.id, name: t.name.replace(" quote thread", "").replace(" thread", "") }))];
+  for (const o of opts) f.append(h("button", { class: "chip", "aria-pressed": String(S.filter === o.id), text: o.name, onclick: () => {
+    S.filter = o.id; try { localStorage.setItem("st-editor-filter", o.id); } catch (e) {} renderFilters(); applyFilter(); } }));
+}
+function applyFilter() { for (const sec of document.querySelectorAll("section.thread")) sec.hidden = S.filter !== "all" && sec.dataset.thread !== S.filter; }
+
+function renderNotes() {
+  const box = $("#notes"); box.textContent = "";
+  if (!S.notes.length) return;
+  const notes = [...S.notes].sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  const d = h("details", { class: "notes", open: true });
+  d.append(h("summary", {}, document.createTextNode("Planning notes"), h("span", { class: "tag", text: `${notes.length} from Gemini` })));
+  for (const n of notes) {
+    const div = h("div", { class: "note" });
+    div.append(h("div", { class: "note-meta", text: `${n.title || "Note"} · ${who(n.by)}${n.at ? " · " + fmtWhen(n.at) : ""}` }));
+    const body = h("div", { class: "md" }); body.innerHTML = md(n.body || ""); div.append(body);
+    d.append(div);
+  }
+  box.append(d);
+}
+
+/* ---------- posts ---------- */
+const timers = new Map();
+function scheduleSave(id) {
+  const r = S.rows.get(id); if (!r) return;
+  r.dirty = true; r.save.textContent = "unsaved"; r.save.className = "save dirty";
+  clearTimeout(timers.get(id)); timers.set(id, setTimeout(() => saveText(id), 1200));
+}
+async function saveText(id) {
+  const r = S.rows.get(id); if (!r || !S.db) return;
+  const text = r.ta.value; if (r.saving) { scheduleSave(id); return; }
+  r.saving = true; r.save.textContent = "saving…";
+  try {
+    await S.db.doc("posts/" + id).update({ text, updatedAt: new Date().toISOString(), updatedBy: S.myId || "viewer" });
+    r.lastSaved = text; r.dirty = r.ta.value !== text;
+    r.save.textContent = r.dirty ? "unsaved" : "saved"; r.save.className = r.dirty ? "save dirty" : "save";
+    if (r.dirty) scheduleSave(id);
+  } catch (e) { r.save.textContent = "not saved: " + (e && e.code || "error"); r.save.className = "save err"; }
+  r.saving = false;
+}
+async function setClip(id, clip) { if (!S.db) return; try { await S.db.doc("posts/" + id).update({ clip }); } catch (e) { alertRow(id, e); } }
+function alertRow(id, e) { const r = S.rows.get(id); if (r) { r.save.textContent = "not saved: " + (e && e.code || "error"); r.save.className = "save err"; } }
+
+async function addVersion(p, text, by, note) {
+  if (!S.db || !text) return;
+  await S.db.collection("versions").add({ post: p.id, text, by, note: note || "", at: new Date().toISOString() });
+}
+async function restore(p, v) {
+  const r = S.rows.get(p.id); if (!r) return;
+  await addVersion(p, r.ta.value, S.myId || "viewer", "before restore");
+  r.ta.value = v.text; autosize(r.ta); updateCount(p.id); await saveText(p.id);
+}
+async function snapshotVersion(p) { const r = S.rows.get(p.id); if (r) { await addVersion(p, r.ta.value, S.myId || "viewer", "saved by hand"); } }
+
+async function addPost(tid) {
+  if (!S.db) return;
+  const list = postsOf(tid); const order = list.length ? (list[list.length - 1].order || list.length) + 1 : 1;
+  const id = `${tid}-${Date.now().toString(36)}`;
+  await S.db.doc("posts/" + id).set({ thread: tid, order, text: "", clip: "", source: "added on the page", ref: "", updatedAt: new Date().toISOString(), updatedBy: S.myId || "viewer" });
+}
+async function movePost(p, dir) {
+  const list = postsOf(p.thread); const i = list.indexOf(p), j = i + dir; if (j < 0 || j >= list.length) return;
+  const q = list[j]; const a = p.order, b = q.order === a ? a + dir : q.order;
+  await S.db.doc("posts/" + p.id).update({ order: b }); await S.db.doc("posts/" + q.id).update({ order: a });
+}
+const pendingDelete = new Set();
+async function deletePost(p, btn) {
+  if (!pendingDelete.has(p.id)) { pendingDelete.add(p.id); btn.textContent = "Press again to delete"; setTimeout(() => { pendingDelete.delete(p.id); btn.textContent = "Delete post"; }, 4000); return; }
+  await addVersion(p, p.text, S.myId || "viewer", "deleted post");
+  await S.db.doc("posts/" + p.id).delete();
+}
+
+function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(110, ta.scrollHeight + 4) + "px"; }
+function updateCount(id) {
+  const r = S.rows.get(id); if (!r) return; const n = xlen(r.ta.value);
+  r.count.textContent = `${n} chars`; r.count.className = n > 280 ? "count long" : "count";
+  r.count.title = n > 280 ? "Over 280: needs X Premium (Gordon's earlier launch posts were 400+)" : "";
+  r.stub.hidden = !/…|\.\.(?!\.)/.test(r.ta.value);
+}
+
+function openComposer(p, target) {
+  const r = S.rows.get(p.id); if (!r) return;
+  const c = { target, post: p.id };
+  if (target === "text") {
+    const a = r.ta.selectionStart, b = r.ta.selectionEnd;
+    if (b > a) c.quote = r.ta.value.slice(a, b).slice(0, 400);
+  } else { c.t = r.video ? r.video.currentTime : 0; c.clip = p.clip; if (r.video) r.video.pause(); }
+  r.composerState = c; r.composer.hidden = false;
+  r.ctarget.textContent = target === "text" ? (c.quote ? `On the words: “${c.quote}”` : "On the post text (select words first to quote them)") : `On clip ${c.clip} at ${fmtT(c.t)}`;
+  r.cbody.value = ""; r.cbody.focus();
+}
+async function saveComment(p) {
+  const r = S.rows.get(p.id); const c = r && r.composerState; if (!c || !S.db) return;
+  const body = r.cbody.value.trim(); if (!body) { r.cbody.focus(); return; }
+  r.csave.disabled = true;
+  try {
+    await S.db.collection("comments").add({ ...c, body, status: "open", by: S.myId || "viewer", at: new Date().toISOString() });
+    r.composer.hidden = true; r.composerState = null;
+  } catch (e) { r.ctarget.textContent = "Comment not saved (" + (e && e.code || "error") + "). Try again."; }
+  r.csave.disabled = false;
+}
+async function setCommentStatus(c, status) { try { await S.db.doc("comments/" + c.id).update({ status }); } catch (e) {} }
+async function deleteComment(c) { try { await S.db.doc("comments/" + c.id).delete(); } catch (e) {} }
+
+function buildRow(p) {
+  const r = { dirty: false, saving: false, lastSaved: p.text || "" };
+  r.num = h("span", { class: "num" });
+  r.src = h("span", { class: "src" });
+  r.count = h("span", { class: "count" });
+  r.stub = h("span", { class: "stub", text: "unfinished (…)", hidden: true });
+  r.save = h("span", { class: "save", text: "saved" });
+  r.ta = h("textarea", { class: "text", id: "text-" + p.id, "aria-label": "Post text", spellcheck: "true" });
+  r.ta.value = p.text || "";
+  r.ta.addEventListener("input", () => { autosize(r.ta); updateCount(p.id); scheduleSave(p.id); });
+  r.ta.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); clearTimeout(timers.get(p.id)); saveText(p.id); } });
+  r.ta.addEventListener("blur", () => { if (r.dirty) { clearTimeout(timers.get(p.id)); saveText(p.id); } });
+  r.remote = h("div", { class: "row", hidden: true });
+  r.refBox = h("details", { class: "sub" });
+  r.verBox = h("details", { class: "sub" });
+  r.comments = h("div", { class: "comments" });
+  r.ctarget = h("div", { class: "ctarget" });
+  r.cbody = h("textarea", { class: "cbody", id: "cbody-" + p.id, "aria-label": "Comment", placeholder: "What should change? (Ctrl+Enter saves)" });
+  r.cbody.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") saveComment(S.posts.get(p.id)); if (e.key === "Escape") { r.composer.hidden = true; } });
+  r.csave = h("button", { class: "btn primary", text: "Save comment", onclick: () => saveComment(S.posts.get(p.id)) });
+  r.composer = h("div", { class: "composer", hidden: true }, r.ctarget, r.cbody, h("div", { class: "row" }, r.csave, h("button", { class: "btn", text: "Cancel", onclick: () => { r.composer.hidden = true; } })));
+  r.upBtn = h("button", { class: "btn ghost", text: "↑", title: "Move up", "aria-label": "Move post up", onclick: () => movePost(S.posts.get(p.id), -1) });
+  r.downBtn = h("button", { class: "btn ghost", text: "↓", title: "Move down", "aria-label": "Move post down", onclick: () => movePost(S.posts.get(p.id), 1) });
+  const del = h("button", { class: "btn ghost", text: "Delete post" }); del.addEventListener("click", () => deletePost(S.posts.get(p.id), del));
+  const left = h("div", { class: "pt" },
+    h("div", { class: "row" }, r.num, r.src, r.count, r.stub, r.save),
+    r.ta, r.remote,
+    h("div", { class: "row" },
+      h("button", { class: "btn", text: "Comment on text", onclick: () => openComposer(S.posts.get(p.id), "text") }),
+      h("button", { class: "btn", text: "Save version", title: "Keep the current text in History", onclick: () => snapshotVersion(S.posts.get(p.id)) }),
+      h("span", { style: "margin-left:auto" }), r.upBtn, r.downBtn, del),
+    r.composer, r.comments, r.refBox, r.verBox);
+  r.sel = h("select", { class: "clip", id: "clip-" + p.id, "aria-label": "Clip for this post" });
+  r.sel.append(h("option", { value: "", text: "No clip" }));
+  for (const k of Object.keys(CLIPS)) r.sel.append(h("option", { value: k, text: k }));
+  r.sel.addEventListener("change", () => setClip(p.id, r.sel.value));
+  r.media = h("div");
+  r.cdesc = h("div", { class: "cdesc" });
+  r.dup = h("span", { class: "dup", hidden: true });
+  r.vbtn = h("button", { class: "btn", text: "Comment at 0:00", onclick: () => openComposer(S.posts.get(p.id), "video") });
+  const right = h("div", { class: "pv" }, h("div", { class: "row" }, r.sel, r.dup), r.media, h("div", { class: "row" }, r.vbtn), r.cdesc);
+  r.el = h("article", { class: "post", id: "post-" + p.id }, left, right);
+  r.clip = null;
+  S.rows.set(p.id, r);
+  return r;
+}
+
+function updateRow(p, uses) {
+  const r = S.rows.get(p.id); if (!r) return;
+  r.num.textContent = labelOf(p).split(" ").pop();
+  r.src.textContent = p.source || ""; r.src.hidden = !p.source; r.src.className = /draft 3/.test(p.source || "") ? "src old" : "src";
+  const focused = document.activeElement === r.ta;
+  if ((p.text || "") !== r.ta.value) {
+    if (focused && r.dirty) {
+      r.remote.hidden = false; r.remote.textContent = "";
+      r.remote.append(h("span", { class: "dup", text: "This post changed elsewhere" }), h("button", { class: "btn", text: "Load the new text", onclick: () => { r.ta.value = S.posts.get(p.id).text || ""; r.dirty = false; r.remote.hidden = true; autosize(r.ta); updateCount(p.id); } }));
+    } else if (!r.saving && !r.dirty) { r.ta.value = p.text || ""; r.lastSaved = r.ta.value; r.remote.hidden = true; }
+  } else r.remote.hidden = true;
+  autosize(r.ta); updateCount(p.id);
+  // earlier draft
+  r.refBox.hidden = !p.ref; r.refBox.textContent = "";
+  if (p.ref) r.refBox.append(h("summary", { text: "Earlier draft of this beat" }), h("pre", { text: p.ref }));
+  // clip
+  if (r.sel.value !== (p.clip || "")) r.sel.value = p.clip || "";
+  if (r.clip !== (p.clip || "")) {
+    r.clip = p.clip || ""; r.media.textContent = ""; r.video = null;
+    if (r.clip) {
+      r.video = h("video", { src: `clips/${r.clip}.mp4`, controls: true, muted: true, playsinline: true, preload: "metadata", loop: true });
+      r.video.addEventListener("timeupdate", () => { r.vbtn.textContent = `Comment at ${fmtT(r.video.currentTime)}`; });
+      r.video.addEventListener("seeked", () => { r.vbtn.textContent = `Comment at ${fmtT(r.video.currentTime)}`; });
+      r.media.append(r.video);
+    } else r.media.append(h("div", { class: "noclip", text: "No clip for this post. Pick one above, or leave it empty for a credits post." }));
+    r.vbtn.hidden = !r.clip; r.vbtn.textContent = "Comment at 0:00";
+  }
+  r.cdesc.textContent = CLIPS[r.clip] || "";
+  const others = (uses[r.clip] || []).filter(q => q.id !== p.id);
+  r.dup.hidden = !r.clip || !others.length;
+  if (others.length) r.dup.textContent = "Also used in " + others.map(labelOf).join(", ");
+  // comments
+  const cs = S.comments.filter(c => c.post === p.id).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+  r.comments.textContent = "";
+  for (const c of cs) {
+    const st = c.status || "open";
+    const meta = h("div", { class: "cmeta" });
+    if (c.target === "video") meta.append(h("button", { class: "tlink", text: `${c.clip || "clip"} ${fmtT(c.t)}`, onclick: () => { if (r.video && r.clip === c.clip) { r.video.currentTime = c.t || 0; r.video.pause(); r.video.scrollIntoView({ block: "nearest" }); } } }));
+    else meta.append(h("span", { text: "text" }));
+    meta.append(h("span", { text: `${who(c.by)} · ${fmtWhen(c.at)} · ${st}` }));
+    const actions = h("span", { style: "margin-left:auto; display:flex; gap:4px" });
+    if (st === "open") actions.append(h("button", { class: "btn ghost", text: "Resolve", onclick: () => setCommentStatus(c, "done") }), h("button", { class: "btn ghost", text: "Dismiss", onclick: () => setCommentStatus(c, "dismissed") }));
+    else actions.append(h("button", { class: "btn ghost", text: "Reopen", onclick: () => setCommentStatus(c, "open") }));
+    actions.append(h("button", { class: "btn ghost", text: "Delete", onclick: () => deleteComment(c) }));
+    meta.append(actions);
+    const box = h("div", { class: "cm" + (st === "done" ? " done" : st === "dismissed" ? " dismissed" : "") }, meta);
+    if (c.quote) box.append(h("div", { class: "quote", text: "“" + c.quote + "”" }));
+    box.append(h("div", { text: c.body || "" }));
+    if (c.reply) box.append(h("div", { class: "reply" }, h("b", { text: who(c.replyBy || "claude") + ": " }), document.createTextNode(c.reply)));
+    r.comments.append(box);
+  }
+  r.el.classList.toggle("has-open", cs.some(c => (c.status || "open") === "open"));
+  // history
+  const vs = S.versions.filter(v => v.post === p.id).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  const wasOpen = r.verBox.open; r.verBox.textContent = ""; r.verBox.hidden = !vs.length;
+  if (vs.length) {
+    r.verBox.append(h("summary", { text: `History (${vs.length})` }));
+    for (const v of vs) r.verBox.append(h("div", { class: "ver" },
+      h("div", { class: "vm" }, h("span", { text: `${fmtWhen(v.at)} · ${who(v.by)}${v.note ? " · " + v.note : ""}` }), h("button", { class: "btn ghost", text: "Restore", onclick: () => restore(S.posts.get(p.id), v) })),
+      h("pre", { text: v.text || "" })));
+    r.verBox.open = wasOpen;
+  }
+  const list = postsOf(p.thread); r.upBtn.disabled = list[0] === p; r.downBtn.disabled = list[list.length - 1] === p;
+}
+
+function render() {
+  const key = threadsSorted().map(t => t.id + ":" + postsOf(t.id).map(p => p.id).join(",")).join("|");
+  const host = $("#threads");
+  if (key !== S.structureKey) {
+    S.structureKey = key; host.textContent = "";
+    if (!S.posts.size) {
+      host.append(h("div", { class: "empty", text: S.loaded ? "No posts in the store yet. Ask Claude Code to seed the threads from x_posts.md." : "Loading the threads…" }));
+    }
+    for (const t of threadsSorted()) {
+      const ps = postsOf(t.id); if (!ps.length && !S.posts.size) continue;
+      const sec = h("section", { class: "thread", "data-thread": t.id },
+        h("div", { class: "thread-head" }, h("h2", { text: t.name }), h("span", { class: "acct", text: t.account || "" }), h("span", { class: "lane", text: t.lane ? "Lane: " + t.lane : "" })));
+      for (const p of ps) { const r = S.rows.get(p.id) || buildRow(p); sec.append(r.el); }
+      sec.append(h("button", { class: "btn addpost", text: "Add a post to this thread", onclick: () => addPost(t.id) }));
+      host.append(sec);
+    }
+    for (const id of [...S.rows.keys()]) if (!S.posts.has(id)) S.rows.delete(id);
+    renderFilters(); applyFilter();
+  }
+  const uses = clipUses();
+  for (const p of S.posts.values()) updateRow(p, uses);
+  refreshStatus();
+}
+
+let renderQueued = false;
+function queueRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); resolveNames(); }); }
+
+async function resolveNames() {
+  if (!S.user || !S.user.profiles) return;
+  const ids = new Set(); for (const c of S.comments) if (c.by && !AGENTS[c.by]) ids.add(c.by); for (const v of S.versions) if (v.by && !AGENTS[v.by]) ids.add(v.by);
+  const need = [...ids].filter(id => !(id in S.names)); if (!need.length) return;
+  try { const ps = await S.user.profiles(need); let changed = false; for (const id of need) { const n = ps && ps[id] && ps[id].name; S.names[id] = n || ""; if (n) changed = true; } if (changed) { S.structureKey = S.structureKey; for (const p of S.posts.values()) updateRow(p, clipUses()); } } catch (e) {}
+}
+
+renderFilters(); render();
+
+(async () => {
+  const claude = window.claude;
+  if (!claude || !claude.use) { S.loaded = true; S.structureKey = ""; render(); setStatus("Open this page on claude.ai to load and save the threads."); return; }
+  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  S.db = db; S.user = user;
+  if (!db) { S.loaded = true; S.structureKey = ""; render(); setStatus("The shared store is not available in this view. Sign in on claude.ai to edit."); return; }
+  try { S.myId = user ? await user.id() : null; } catch (e) {}
+  const timer = setTimeout(() => setStatus("The shared store is not answering yet. What you see may be out of date."), 10000);
+  const sub = (path, fn) => db.collection(path).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    fn(snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() })));
+    S.loaded = true; queueRender();
+  }, e => { clearTimeout(timer); setStatus("Lost the shared store (" + (e && e.code || "error") + "). Reload the page later."); });
+  sub("threads", rows => { S.threads = rows; S.structureKey = ""; });
+  sub("posts", rows => { S.posts = new Map(rows.map(p => [p.id, p])); });
+  sub("comments", rows => { S.comments = rows; });
+  sub("versions", rows => { S.versions = rows; });
+  sub("notes", rows => { S.notes = rows; renderNotes(); });
+})();
+</script>
