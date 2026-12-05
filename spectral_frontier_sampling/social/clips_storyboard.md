@@ -106,6 +106,22 @@ v6 (2026-11-19), `x_explainers_v6.py` (= v5 + E11):
 |---|---|---|---|
 | `E11_Resolution` | 25 s | "More pixels, more gain". The same prompt (cinematic_v2 #8, tomato bassist) at 1K, then 2K, then 4K. Each time ours' x_t grows to scale from noise in the same square, while two bars (full res, ours) race on one wall clock (slow until ours is done, then fast), and the speedup appears in purple; a row under it keeps the speedups so far. At 4K: "past the size the model was trained at". Dip to black between resolutions. Ending: six other prompts, each with its 1K / 2K / 4K speedup bars, under "more pixels, more gain" and the averages. | Timed runs, both arms back to back: 1K new (job `cinev2-1k`, `rhoda_cinev2_1k.sh`), 2K and 4K stored. Walk: 1.4× / 4.7× / 6.5×. Averages over the 58 shared prompts (ratio of mean total_s): 1K 1.65×, 2K 4.77×, 4K 6.75× (findings/2026-11-19_cinev2-speedup-by-resolution.md). Frames from the preview runs (schedule checked against the timed run). Data: `precompute_res.py`. |
 
+v6b (2026-12-05, Brian's review of the v6 finals, `x_explainers_v6.py` edited in place):
+
+- `E7_Heuristic` (14.9 s): no frontier line, because it and ours did not line up closely. Ours (amber) is drawn first and
+  stays in every panel, so each fixed rule (white) is compared with ours. Legend: fixed rule, Spectral Tracing (ours),
+  wasted compute. The grey hatch and the 61% / 68% / 71% numbers are the same as before (compute above SNR = δ). Our
+  caption says "grows a few tokens whenever new detail rises above the noise".
+- `E10_Schedules` (16.7 s): at the end the plot moves to the centre at its own size (it no longer stretches to fill the
+  frame); the title stays. The lines are saturated blue `#3D8BFF` (smooth) and red `#FF3333` (detailed), with a
+  sharpened rank-to-colour map, opacity 0.7.
+- `E4_Power` (19.7 s): the two big images are Brian's Fig. S5 picks from this same run: 68631 (mooncakes, smooth, power
+  rank 65 of 1000, 5.1×) and 66597 (hill town under mountains, detailed, rank 953, 3.8×). No pick is in the smoothest
+  5 %. Files `data/dist_atv2/{68631,66597}_720.jpg` (720 px from ours' 2K PNGs on S3). The "average" label fades out
+  with the dim. After the zoom-out the static wall is drawn as one image (1000 ImageMobjects cost 10-30 s per 1080p
+  frame). The 1080p final is a splice: frames 0-857 of the v6 final + a new render from animation 13
+  (`manim -qh -n 13 -o E4_Power_tail`).
+
 `E1_Views` (`x_explainers_e1.py`, 2026-11-20; supersedes E1_Surface and E1_Slices, which Brian did not want). One object,
 seen along each axis: the spectrogram (top-down) rises into the 3D log-SNR surface (step × frequency × SNR), seen from
 the high-frequency side so the noise valley is in front of the signal ridge. Then the camera looks along the frequency
@@ -162,3 +178,24 @@ The 3D axes (step, frequency, SNR) stay on in every 3D view, labels facing the c
 its axis points at the camera. Every curve keeps the paper's RdBu SNR colours (white at δ); no plain white curves.
 Fix: the step label is rebuilt in place each frame and re-registered as fixed-in-frame (a label that gained a digit
 drew one glyph in 3D space, "s ep 15").
+
+### E14_Code (2026-12-05, `x_code_e14_v2.py`, 32 s): the keep-or-grow loop as code
+
+Idea: the thread editor's add-on note "Code tip" (Gemini Neon, 2026-12-05): show the small loop that wraps any DiT
+sampler, with no stage settings. Final: `clips/E14_Code.mp4` (1080p60, faststart). v1 (`x_code_e14.py`) is the first draft.
+
+1. A plain flow-matching Euler sampler in a code card. Right: its latent at full size, "16,384 of 16,384 tokens".
+2. The diff. The full-size noise line is struck out in red, the other lines move apart, and 7 amber lines are typed in
+   ("+7 lines"). When `n = N // 4` appears, the latent on the right shrinks to scale ("1,024 of 16,384 tokens").
+3. The `keep_or_grow` call opens into its own card. The card shows the cross-power on the frequency rings and the test
+   of paper Eq. (trace): the first side m >= n whose edge ring is still under the noise floor at the next time.
+   Under the card: "two FFTs per step · no extra DiT calls · no training" and "no stage sizes and no switch steps to tune".
+4. The loop runs on the climber (cinematic 14). Each step shows x_t to scale and "keep" or "grow → n²". On a grow step
+   the `if m > n:` block lights up. The clip ends on the final image and "5.3× faster than full resolution".
+
+Code source: `generate_cont` (experiments/fractional_expansion/run_online.py) and `ContRule` (online_cont.py), cont_mode
+settings: start side N/4 from the low band of one full-size noise draw; the test at step i uses x_t and x0hat = x_t - t v
+of that step and the floor at the next time; the latent grows at the start of the next step by DCT padding with noise
+and a time shift; candidate sides step by 2. Three details are left out on purpose: the 2x cap on one expansion (it does
+not change this sample's schedule), the forced full-size last step, and the factor u inside `estimate` (the shipped test
+is ln P_hat + ln u - sd^2 against the floor). Numbers: tokens (n/2)²; schedule `ours_14`; 5.3× = 70.5 s / 13.2 s total_s.

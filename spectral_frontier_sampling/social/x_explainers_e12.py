@@ -9,6 +9,8 @@ Grow: the dot is above the floor (filled); the dashed line runs on to the first 
 x0hat grows to the new latent.
 Part 2, one continuous run: every step plays the same test, fast; the latent grows in small steps and the traced
 schedule fills in on the compute-scaled spectrogram.
+2026-12-05 (review at 27 s): part 2 drops the black spectral-frontier line (only our traced line stays); the three
+panels now have equal widths (the spectrogram was squished) and tighter margins and gaps.
 
 Data: data/e12_rule.json from precompute_e12.py: the paper's Fig. 3 code (fig5_v10.py) on the paper's rule inputs, with
 asserts that every estimate, keep / grow decision and new grid equal the release run's trace. x0hat frames:
@@ -157,9 +159,13 @@ class E12_Test(Scene):
         cover = Rectangle(width=config.frame_width + 1, height=config.frame_height + 1, stroke_width=0, fill_color=BLACK, fill_opacity=1)
         self.play(FadeIn(cover), run_time=0.4)
         self.clear()
-        IMC, BOX = np.array([-5.15, 0.45, 0]), 3.3
-        P2 = Plot([-0.35, 0.45, 0], 5.6, 4.0)
-        sp = Spec(RUN, [5.0, 0.45, 0], 2.9, 4.0, c=1.0)
+        # 2026-12-05 review: three panels of equal width W (image : power plot : spectrogram = 1:1:1), 0.26 outer margins,
+        # 0.6 gaps (room for the rotated y labels); the spectrogram was 2.9 wide, now W
+        W, PY, PH, GAP, MG = 4.17, 0.55, 4.6, 0.6, 0.26
+        x0 = -config.frame_width / 2 + MG
+        IMC, BOX = np.array([x0 + W / 2, PY, 0]), W
+        P2 = Plot([x0 + 1.5 * W + GAP, PY, 0], W, PH)
+        sp = Spec(RUN, [x0 + 2.5 * W + 2 * GAP, PY, 0], W, PH, c=1.0)
         oc = ours_ceil(RUN)
         sides = Z["ours_14"]
         i_ = ValueTracker(0)
@@ -180,12 +186,11 @@ class E12_Test(Scene):
             m.height = BOX * sides[i] / 256
             m.move_to(IMC)
         im.add_updater(uim)
-        la = tx("clean estimate", 24).move_to([IMC[0], 2.9, 0])
+        la = tx("clean estimate", 24).move_to([IMC[0], PY + PH / 2 + 0.4, 0])
         stp = always_redraw(lambda: tx(f"step {cur() + 1} of {N}", 22, AMB).move_to(IMC + DOWN * (BOX / 2 + 0.3)))
         lt = tx("the test at every step", 24).move_to([P2.c[0], la.get_center()[1], 0])
         frame_c = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
         lc = tx("traced latent size", 24).move_to([sp.center[0], la.get_center()[1], 0])
-        fr = sp.frontier(sw=2)
         stl = always_redraw(lambda: sp.stairs(oc, OURS, 4, upto=cur() + 1, halo=BLACK))
         colm = always_redraw(lambda: Rectangle(width=sp.w / N, height=sp.h, stroke_color=WHITE, stroke_width=1.5)
                              .move_to([sp.P(cur() + 0.5, 0)[0], sp.center[1], 0]))
@@ -220,8 +225,8 @@ class E12_Test(Scene):
         key2 = VGroup(VGroup(Line(LEFT * 0.2, RIGHT * 0.2, color=NOISE_C, stroke_width=3), tx("noise floor at the next step", 18, NOISE_C)).arrange(RIGHT, buff=0.12),
                       VGroup(Dot(radius=0.06, color=OURS), tx("estimate at the edge", 18, GREY_B)).arrange(RIGHT, buff=0.12),
                       VGroup(Dot(radius=0.06, color=NEWC), tx("new edge", 18, NEWC)).arrange(RIGHT, buff=0.12)) \
-            .arrange(RIGHT, buff=0.4).move_to([P2.c[0] + 0.6, -3.55, 0])
-        self.add(im, la, stp, lt, P2.axes, tm, key2, sp.im, frame_c, fr, lc, stl, colm, yl, cover)
+            .arrange(RIGHT, buff=0.4).move_to([P2.c[0], -3.6, 0])
+        self.add(im, la, stp, lt, P2.axes, tm, key2, sp.im, frame_c, lc, stl, colm, yl, cover)
         self.play(FadeOut(cover), run_time=0.4)
         self.remove(cover)
         self.wait(0.4)

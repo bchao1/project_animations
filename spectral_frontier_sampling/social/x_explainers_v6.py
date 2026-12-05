@@ -1,4 +1,8 @@
-"""Spectral Tracing explainer clips, v6 (2026-11-19).
+"""Spectral Tracing explainer clips, v6 (2026-11-19; v6b edits 2026-12-05).
+
+v6b (Brian's review of the v6 finals, edited in place): E7 has no frontier line; ours is drawn in every panel and
+each fixed rule is compared with it. E10 ends with the plot moved to the centre at its own size (no stretch), with
+saturated blue / red lines. E4 shows Brian's Fig. S5 picks (68631 smooth, 66597 detailed) instead of 53626 / 47034.
 
 v6: new E11_Resolution (more tokens, more gains): the same prompt at 1K, 2K and 4K, ours against full res on one wall
 clock; the speedup grows with resolution; 4K is past the size FLUX.2 [klein] was trained at. Data: precompute_res.py.
@@ -196,18 +200,25 @@ class E7_Heuristic(Scene):
     frontier (paper grey hatch). Ours grows by a few tokens whenever the frontier reaches the latent's edge."""
 
     def construct(self):
+        # v6b (Brian, 2026-12-05): no frontier line (it and ours did not line up closely); ours is drawn in every
+        # panel and each fixed rule is compared with it. The grey hatch is still compute above SNR = delta.
         sp = Spec(RUN, [-2.2, 0.15, 0], 6.9, 4.9, c=1.0)
-        fr = sp.frontier(sw=4)
         frame = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
         yt = VGroup(tx("compute per step →", 22, GREY_B).rotate(PI / 2).next_to(frame, LEFT, buff=0.2))   # v4: no token counts
         xl = tx("step →", 22, GREY_B).next_to(frame, DOWN, buff=0.15)
         RX = 4.45
         head = tx("fixed rules", 36, WHITE, bold=True).move_to([RX, 2.75, 0])
-        legend = VGroup(key(["frontier"], 20)[0],
+
+        def line_key(col_, s_):
+            return VGroup(VGroup(Line(LEFT * 0.2, RIGHT * 0.2, color=BLACK, stroke_width=8),
+                                 Line(LEFT * 0.2, RIGHT * 0.2, color=col_, stroke_width=5)), tx(s_, 20, GREY_B)).arrange(RIGHT, buff=0.12)
+        legend = VGroup(line_key(WHITE, "fixed rule"), line_key(OURS, "Spectral Tracing (ours)"),
                         VGroup(waste_swatch(), tx("wasted: compute spent on noise", 20, GREY_B)).arrange(RIGHT, buff=0.12)) \
-            .arrange(DOWN, buff=0.16, aligned_edge=LEFT).move_to([RX, -2.75, 0])
-        self.add(sp.im, frame, fr, yt, xl, legend)
-        self.play(FadeIn(head), run_time=0.5)
+            .arrange(DOWN, buff=0.14, aligned_edge=LEFT).move_to([RX, -2.6, 0])
+        self.add(sp.im, frame, yt, xl, legend)
+        oc = ours_ceil(RUN)
+        ours = sp.stairs(oc, OURS, 5, halo=BLACK)
+        self.play(FadeIn(head), Create(ours), run_time=0.8)
 
         def ht_of(ceil):
             m = ImageMobject(waste_pixels(FRONT[RUN], ceil, 1.0, N))
@@ -231,7 +242,7 @@ class E7_Heuristic(Scene):
             pct = waste(ceil, FRONT[RUN])
             lab = VGroup(tx(name, 28, WHITE, bold=True), *[tx(r, 21, GREY_B) for r in rule],
                          tx(f"{pct * 100:.0f}%", 54, AMB, bold=True), tx("of its compute is noise", 22, GREY_B)) \
-                .arrange(DOWN, buff=0.12).move_to([RX, 0.45, 0])
+                .arrange(DOWN, buff=0.12).move_to([RX, 0.55, 0])
             lab[-2].shift(DOWN * 0.15)
             lab[-1].shift(DOWN * 0.15)
             jm = jumps(ceil, WHITE)
@@ -240,27 +251,23 @@ class E7_Heuristic(Scene):
                 self.play(FadeIn(ht), Create(st), FadeIn(lab), run_time=0.9)
             else:
                 self.play(FadeOut(cur), FadeIn(ht), Create(st), FadeIn(lab), run_time=0.8)
-            self.add(fr)
-            self.bring_to_front(st)
+            self.bring_to_front(st, ours)
             self.play(FadeIn(jm), run_time=0.4)
             cur = new
             self.wait(1.9)
 
-        # ours
-        oc = ours_ceil(RUN)
-        st = sp.stairs(oc, OURS, 5, halo=BLACK)
+        # ours alone
         ht = ht_of(oc)
         head2 = tx("traced", 36, OURS, bold=True).move_to(head)
         lab = VGroup(tx("Spectral Tracing", 30, OURS, bold=True), tx("(ours)", 26, OURS, bold=True),
-                     tx("grows a few tokens", 22, GREY_B), tx("whenever the frontier", 22, GREY_B),
-                     tx("reaches the latent's edge", 22, GREY_B)).arrange(DOWN, buff=0.12).move_to([RX, 0.6, 0])
+                     tx("grows a few tokens", 22, GREY_B), tx("whenever new detail", 22, GREY_B),
+                     tx("rises above the noise", 22, GREY_B)).arrange(DOWN, buff=0.12).move_to([RX, 0.6, 0])
         lab[2].shift(DOWN * 0.15)
         lab[3].shift(DOWN * 0.15)
         lab[4].shift(DOWN * 0.15)
-        self.play(FadeOut(cur), FadeOut(head), run_time=0.5)
-        self.play(FadeIn(head2), FadeIn(ht), Create(st), FadeIn(lab), run_time=1.0)
-        self.add(fr)
-        self.bring_to_front(st)
+        self.play(FadeOut(cur), FadeOut(head), FadeOut(legend[0]), run_time=0.5)
+        self.play(FadeIn(head2), FadeIn(ht), FadeIn(lab), run_time=1.0)
+        self.bring_to_front(ours)
         self.wait(3.2)
 
 
@@ -333,7 +340,9 @@ class E9_Text4K(Scene):
 
 # ================================================================== E4: 1000 images by band power
 DIST = os.path.join(SOC, "data", "dist_atv2")      # v4: the paper's Table 1 run (precompute_dist_atv2.py)
-PICK_LO, PICK_HI = 53626, 47034           # v4 (ATV2 random set): a hot-air balloon (smooth), a toy shop (detailed)
+# v6b (Brian, 2026-12-05): Brian's own Fig. S5 picks from this same run (S5 Picks page): mooncakes on orange (smooth,
+# power rank 65 of 1000) and a hill town under mountains (detailed, rank 953, in the top 5 %). v4 had 53626 / 47034.
+PICK_LO, PICK_HI = 68631, 66597
 
 
 def _dist():
@@ -419,10 +428,20 @@ class E4_Power(MovingCameraScene):
             self.wait(1.6)
             self.play(FadeOut(note), FadeOut(box), run_time=0.2)
         self.play(fr.animate.set(width=config.frame_width).move_to(ORIGIN), run_time=1.4)
+        # v6b: the wall is static from here on, so draw it once as one full-frame image (same pixels); 1000
+        # ImageMobjects cost 10-30 s per 1080p frame
+        self.remove(avg)                     # v6b: "average" stays a separate mobject; it fades out with the dim
+        self.renderer.update_frame(self, ignore_skipping=True)
+        wall = ImageMobject(np.array(self.renderer.get_frame()))
+        wall.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+        wall.height = config.frame_height
+        wall.move_to(ORIGIN)
+        self.remove(ims, axis)
+        self.add(wall, avg)
 
         # one smooth and one detailed image, big
         dim = Rectangle(width=16, height=9, fill_color=BLACK, fill_opacity=0.72, stroke_width=0)
-        self.play(FadeIn(dim), run_time=0.4)
+        self.play(FadeIn(dim), FadeOut(avg), run_time=0.4)   # v6b: no "average" label over the town image
         for i, x, col_, word in ((PICK_LO, -3.4, "#80DEEA", "smooth"), (PICK_HI, 3.4, "#FF8A65", "detailed")):
             k = ids.index(i)
             src = ims[k]
@@ -440,19 +459,25 @@ class E4_Power(MovingCameraScene):
 
 
 # ================================================================== E10: every image its own schedule
-C_LO, C_HI = "#80DEEA", "#FF8A65"
+C_LO, C_HI = "#3D8BFF", "#FF3333"      # v6b (Brian, 2026-12-05): saturated blue / red (v6: pale cyan / salmon, too faint)
+
+
+def _sharp(q, k=9.0):
+    """band power rank in [0, 1] -> colour weight; most lines read clearly blue or red, few in the middle."""
+    lo, hi = 1 / (1 + np.exp(k / 2)), 1 / (1 + np.exp(-k / 2))
+    return float((1 / (1 + np.exp(-k * (q - 0.5))) - lo) / (hi - lo))
 
 
 class E10_Schedules(Scene):
     """v5: the images play one after another, faster and faster (a fixed shuffled order), each adding its own traced
     schedule (latent size per step, colour = band power rank) and showing its own speedup over full res. Then the plot
-    moves to the centre and fills the frame, with its words on top. No counts on screen."""
+    moves to the centre at its own size (v6b), with its words on top. No counts on screen."""
 
     def construct(self):
         meta, z, pos, tails = _dist()
         order = json.load(open(os.path.join(DIST, "meta.json")))["order"]
         b = np.array(sorted(meta[i]["band"] for i in meta))
-        colof = lambda v: interpolate_color(ManimColor(C_LO), ManimColor(C_HI), float(np.searchsorted(b, v) / (len(b) - 1)))  # noqa: E731
+        colof = lambda v: interpolate_color(ManimColor(C_LO), ManimColor(C_HI), _sharp(np.searchsorted(b, v) / (len(b) - 1)))  # noqa: E731
         IM = np.array([-4.55, 0.35, 0])
         geo = {"o": np.array([-1.6, -2.45, 0]), "w": 7.6, "h": 5.0}
 
@@ -494,7 +519,7 @@ class E10_Schedules(Scene):
         def reveal(m, dt):
             n = n_of()
             for j in range(shown[0], n):
-                lines[j].set_stroke(opacity=0.8 if j < 12 else 0.32, width=2.2 if j < 12 else 1.2)
+                lines[j].set_stroke(opacity=0.95 if j < 12 else 0.7, width=2.2 if j < 12 else 1.4)
             shown[0] = max(shown[0], n)
         cloud.add_updater(reveal)
         im = ImageMobject(px(order[0]))
@@ -511,20 +536,21 @@ class E10_Schedules(Scene):
             m.clear_updaters()
         reveal(cloud, 0)
         self.remove(rim, lab, top)
-        self.play(FadeOut(im), *[ln.animate.set_stroke(opacity=0.32, width=1.2) for ln in lines[:12]], run_time=0.5)
+        self.play(FadeOut(im), *[ln.animate.set_stroke(opacity=0.7, width=1.4) for ln in lines[:12]], run_time=0.5)
 
-        # the plot moves to the centre and fills the frame; the words on top
-        big = {"o": np.array([-6.0, -3.15, 0]), "w": 12.3, "h": 5.35}
-        bl, bt = axes(big, 24)
-        sx, sy = big["w"] / geo["w"], big["h"] / geo["h"]
+        # v6b (Brian, 2026-12-05): the plot moves to the centre at its own size (v6 stretched it to fill the frame);
+        # the words stay on top
         grad = VGroup(*[Rectangle(width=0.1, height=0.16, stroke_width=0, fill_opacity=1,
-                                  fill_color=interpolate_color(ManimColor(C_LO), ManimColor(C_HI), q)) for q in np.linspace(0, 1, 20)]).arrange(RIGHT, buff=0)
+                                  fill_color=interpolate_color(ManimColor(C_LO), ManimColor(C_HI), _sharp(q))) for q in np.linspace(0, 1, 20)]).arrange(RIGHT, buff=0)
         head = VGroup(tx("every image traces its own schedule", 32, WHITE, bold=True),
-                      VGroup(tx("smooth", 22, C_LO), grad, tx("detailed", 22, C_HI)).arrange(RIGHT, buff=0.12)) \
-            .arrange(RIGHT, buff=0.6).move_to([0, 3.5, 0])
-        self.play(FadeOut(ax_t), VGroup(ax_l, cloud).animate.stretch(sx, 0, about_point=geo["o"]).stretch(sy, 1, about_point=geo["o"])
-                  .shift(big["o"] - geo["o"]), run_time=1.2)
-        self.play(FadeIn(bt), FadeIn(head), run_time=0.6)
+                      VGroup(tx("smooth", 22, C_LO, bold=True), grad, tx("detailed", 22, C_HI, bold=True)).arrange(RIGHT, buff=0.12)) \
+            .arrange(RIGHT, buff=0.6).move_to([0, 3.4, 0])
+        plot = VGroup(ax_l, ax_t, cloud)
+        plot.generate_target()
+        c0 = ax_l.get_center()
+        plot.target.shift(np.array([-c0[0], -0.3 - c0[1], 0]))
+        self.play(MoveToTarget(plot), run_time=1.2)
+        self.play(FadeIn(head), run_time=0.6)
         self.wait(3.0)
 
 

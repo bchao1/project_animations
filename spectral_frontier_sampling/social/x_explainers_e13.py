@@ -3,18 +3,18 @@ area = compute.
 
 Main idea (Brian): by Nyquist, frequency and resolution are tied (a latent of side n holds frequencies up to n/2), so the
 height of a column is really a resolution, and resolution squared is the number of tokens. Height = resolution² =
-tokens, so area = compute. The paper's FLOP model (attention adds a little at high resolution) is a short refinement at
-the end.
+tokens, so area = compute.
 
 1. Nyquist: a latent of side n and its spectrum disc of radius n/2 grow together.
 2. Tokens: the smallest latent that holds frequency w has side 2w and w² tokens (2x2 patches); a small plot of tokens vs
    frequency (a parabola).
 3. Re-space: the climber's spectrogram rows move from linear frequency to y = (w / 128)², token ticks on the right.
 4. Payoff: the area under full res and under ours; the token ratio 5.4x, next to the measured 5.3x (M1, total_s).
-5. Footnote: the FLOP model axis (paper, M3 and E7) shifts the rows a little more; the compute ratio is 5.8x.
+The clip ends on the payoff. 2026-12-05 (Brian's review): cut the old step 5 (the "attention adds a little more" FLOP-axis
+plot) and removed the black spectral-frontier stairs, which did not match the yellow trace.
 
-Numbers: token ratio = 50 * 128² / sum (side/2)² over ours_14 (image tokens only) = 5.36; FLOP ratio = 50 / sum cost(side)
-= 5.80 (sfs_v3 axis_y, F = aT + bT², T = (n/2)² + 512); measured end-to-end speedup 70.5 / 13.2 s = 5.33.
+Numbers: token ratio = 50 * 128² / sum (side/2)² over ours_14 (image tokens only) = 5.36; measured end-to-end speedup
+70.5 / 13.2 s = 5.33.
 
     ./render_clips.sh l x_explainers_e13.py E13_ComputeAxis   (480p15)   or h (1080p60, copied to clips/)
 """
@@ -183,9 +183,8 @@ class E13_ComputeAxis(Scene):
                 return line
             area = Polygon(*([[X(0), B_, 0]] + pts + [[X(N), B_, 0]]), stroke_width=0, fill_color=fill, fill_opacity=0.28)
             return VGroup(area, line)
-        fr = always_redraw(lambda: stairs(FRONT[RUN], BLACK, 3))
         im.add_updater(lambda m, dt: setattr(m, "pixel_array", px()))
-        self.play(FadeIn(im), FadeIn(frame), FadeIn(tk), FadeIn(lab), FadeIn(fr), run_time=0.7)
+        self.play(FadeIn(im), FadeIn(frame), FadeIn(tk), FadeIn(lab), run_time=0.7)
         self.wait(0.6)
         self.play(a.animate.set_value(1.0), run_time=2.4, rate_func=smooth)
         why = VGroup(tx("each extra ring at a high frequency", 22, WHITE), tx("costs many more tokens", 22, WHITE)) \
@@ -201,28 +200,13 @@ class E13_ComputeAxis(Scene):
         ours_a = always_redraw(lambda: stairs(ours_ceil(RUN), OURS, 4, fill=OURS))
         self.play(FadeOut(why), FadeIn(full_a), run_time=0.6)
         self.play(FadeIn(ours_a), run_time=0.6)
-        self.add(fr)
         res = VGroup(tx("area = compute", 30, WHITE, bold=True),
                      tx(f"full res area ÷ ours = {tok_ratio:.1f}×", 26, AMB),
                      tx(f"measured: {meas:.1f}× faster", 26, SPD_C, bold=True)).arrange(DOWN, buff=0.14)
         res.add_background_rectangle(color=BLACK, opacity=0.75, buff=0.15)
         res.move_to([L + SW * 0.36, B_ + SH * 0.62, 0])
         self.play(FadeIn(res), run_time=0.5)
-        self.wait(2.2)
-
-        # ------------------------------------------------ 5. footnote: attention adds a little
-        flop_ratio = N / sum(cost(s) for s in sides)
-        foot = tx("attention adds a little more cost at high resolution (the paper's compute axis)", 20, GREY_B).to_edge(DOWN, buff=0.12)
-        self.play(FadeOut(res), FadeIn(foot), run_time=0.4)
-        self.play(a.animate.set_value(2.0), run_time=1.6, rate_func=smooth)
-        res2 = VGroup(tx(f"compute: {flop_ratio:.1f}× less", 24, AMB)).add_background_rectangle(color=BLACK, opacity=0.75, buff=0.12)
-        res2.move_to([L + SW * 0.36, B_ + SH * 0.62, 0])
-        self.play(FadeIn(res2), run_time=0.4)
-        self.wait(1.2)
-        for m in (im, tk, fr, full_a, ours_a):
+        for m in (im, tk, full_a, ours_a):
             m.clear_updaters()
-        end = VGroup(tx("height = resolution² = tokens", 36, WHITE, bold=True), tx("so area = compute", 36, AMB, bold=True)) \
-            .arrange(DOWN, buff=0.2)
-        end.add_background_rectangle(color=BLACK, opacity=0.85, buff=0.3)
-        self.play(FadeOut(key), FadeOut(res2), FadeOut(foot), FadeIn(end.move_to(ORIGIN)), run_time=0.6)
-        self.wait(2.0)
+        self.wait(2.6)                                   # read the three lines, then hold the last frame ~1 s
+

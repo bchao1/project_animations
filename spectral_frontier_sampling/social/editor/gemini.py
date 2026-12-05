@@ -51,7 +51,8 @@ STYLE = """Writing rules for every post:
 FACTS = """FACTS outside the paper text (from research notes; usable as written):
 - 4096x4096 (above FLUX.2 [klein]'s 4 MP training size): ours 6.75x faster than full resolution over 58 prompts.
   Text in 4K images: exact OCR string match 29/50 ours vs 20/50 full resolution.
-- Speedup grows with resolution on one prompt set: 1.4x at 1K, 4.7x at 2K, 6.5x at 4K (clip E11).
+- Speedup grows with resolution. One prompt (the clip E11 walk-through): 1.4x at 1K, 4.7x at 2K, 6.5x at 4K.
+  Mean over the 58 shared cinematic prompts: 1.65x at 1K, 4.77x at 2K, 6.75x at 4K (E11 ending shows these).
 - Smoothest 5% of prompts: 5.45x. Most detailed 5%: 3.94x (2K, FLUX.2 [klein]).
 - Ablation: per-image timing on a fixed 2-stage ladder reaches 2.80x; tracing the frontier in small steps reaches 4.73x.
 - Wan2.2-TI2V-5B at 4x its native pixel count: 1.90x. Self-Forcing (4-step, 720p): 1.42x.
@@ -183,6 +184,9 @@ def main():
                 "no prose around it:\n{\"edits\": [{\"post\": \"<post id>\", \"text\": \"<full new post text>\", "
                 "\"comments\": [\"<comment ids handled>\"], \"note\": \"<one plain sentence on what changed>\"}], "
                 "\"clip_notes\": [{\"comment\": \"<id>\", \"note\": \"<what to change in the clip>\"}]}")
+        if a.task:  # e.g. a Neon plan for structural comments; Hydrogen follows it
+            plan = Path(a.task).read_text() if os.path.exists(a.task) else a.task
+            task += "\n\nPLAN TO FOLLOW (from the planning model; it decides structure, you write the text):\n" + plan
         text = run("edit", ctx + "\n\nTASK:\n" + task, None)
         m = re.search(r"\{.*\}", text, re.S)
         if not m:

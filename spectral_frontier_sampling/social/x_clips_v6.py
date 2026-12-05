@@ -1,4 +1,10 @@
-"""Spectral Tracing X launch clips (thread M), v6 (2026-11-19).
+"""Spectral Tracing X launch clips (thread M), v6 (2026-11-19), edited in place on 2026-12-05 ("v7" notes).
+
+2026-12-05 edits (Brian's review of the v6 finals):
+- M2: the ring on the 2D spectrum and the column marks on the spectrogram are black lines with thin white edges
+  (yellow did not show on the colormap). "signal", "noise" and "step 38" are white with a black outline.
+- M4: the black spectral-frontier line is removed from the right panel; only the traced latent size stays.
+- M5: the 4K rows have no failure notes. Every image except ours has a red outline and a "broken generation" badge.
 
 v6 changes from v5 (Brian's feedback on the v5 finals):
 - M3: only full resolution, no baselines and no ours. The wasted compute (above the frontier) uses the paper's style:
@@ -108,6 +114,16 @@ def badge(s, size=24, color=SPD_C):
 
 def on_corner(b, im, corner=UL, buff=0.1):
     return b.move_to(im.get_corner(corner) - corner * (np.array([b.width, b.height, 0]) / 2 + buff))
+
+
+def outlined(s, size=26, w=6):
+    """v7: white bold text with a black outline behind the fill, readable on any colormap (Brian, M2 review)."""
+    return tx(s, size, WHITE, bold=True).set_stroke(BLACK, w, background=True)
+
+
+def edged(m, core=6, edge=2):
+    """v7: a black marker line with thin white edges on both sides (yellow vanished on the RdBu map)."""
+    return VGroup(m.copy().set_stroke(WHITE, core + 2 * edge).set_fill(opacity=0), m.set_stroke(BLACK, core).set_fill(opacity=0))
 
 
 # ------------------------------------------------------------------ 2D SNR map for any image (M2)
@@ -389,11 +405,11 @@ class M2_Spectrogram(Scene):
         # ---- one ring = one pixel of this step's column
         rad = ValueTracker(1.0)
         R = side / 2
-        ring = always_redraw(lambda: Circle(radius=max(0.01, rad.get_value() / (NF / 2) * R), color=OURS,
-                                            stroke_width=3).move_to(B))
-        cell = always_redraw(lambda: Rectangle(width=sp.w / N, height=max(0.02, yfrac(rad.get_value(), 0) * sp.h),
-                                               stroke_color=OURS, stroke_width=2.5)
-                             .move_to(sp.P(i0 + 0.5, 0) + UP * yfrac(rad.get_value(), 0) * sp.h / 2))
+        ring = always_redraw(lambda: edged(Circle(radius=max(0.01, rad.get_value() / (NF / 2) * R)).move_to(B)))
+        PADC = 0.07                                        # the marker sits just outside the column, so the column shows
+        cell = always_redraw(lambda: edged(Rectangle(width=sp.w / N + 2 * PADC,
+                                                     height=max(0.02, yfrac(rad.get_value(), 0) * sp.h) + 2 * PADC)
+                                           .move_to(sp.P(i0 + 0.5, 0) + UP * yfrac(rad.get_value(), 0) * sp.h / 2), 3.5, 1.5))
         sp.im.add_updater(lambda m, dt: sp.set_pixels(only=(i0, rad.get_value())))
         self.add(ring, cell)
         self.play(rad.animate.set_value(NF / 2), run_time=2.6, rate_func=linear)
@@ -401,7 +417,7 @@ class M2_Spectrogram(Scene):
         ring.clear_updaters()
         cell.clear_updaters()
         self.remove(ring)
-        lab_col = tx(f"step {i0 + 1}", 22, OURS).next_to(cell, LEFT, buff=0.12)
+        lab_col = outlined(f"step {i0 + 1}", 22).next_to(cell, LEFT, buff=0.12)
         self.add(lab_col)
         self.wait(0.8)
         self.remove(cell, lab_col)
@@ -409,8 +425,8 @@ class M2_Spectrogram(Scene):
         # ---- noise to image: every step adds its column
         k.set_value(0)
         m2.add_updater(lambda mob, dt: setattr(mob, "pixel_array", map2d_pixels(int(round(k.get_value())))))
-        colm = always_redraw(lambda: Rectangle(width=sp.w / N, height=sp.h, stroke_color=OURS, stroke_width=2)
-                             .move_to(sp.P(int(round(k.get_value())) + 0.5, NF / 4, 0.0)))
+        colm = always_redraw(lambda: edged(Rectangle(width=sp.w / N + 2 * PADC, height=sp.h + 2 * PADC)
+                                           .move_to(sp.P(int(round(k.get_value())) + 0.5, NF / 4, 0.0)), 3.5, 1.5))
         sp.im.add_updater(lambda m, dt: sp.set_pixels(upto=int(round(k.get_value()))))
         self.add(colm)
         self.play(k.animate.set_value(N - 1), run_time=5.0, rate_func=linear)
@@ -423,8 +439,9 @@ class M2_Spectrogram(Scene):
         lab_a = tx("final image", 26).move_to(lab_a)
         self.add(lab_a)
         f41 = float(FRONT[RUN][41])
-        sig = tx("signal", 24, WHITE, bold=True).move_to(sp.P(44.0, min(14.0, 0.45 * f41)))
-        noi = tx("noise", 26, WHITE, bold=True).move_to(sp.P(12, 96))
+        sig = outlined("signal", 26).move_to(sp.P(44.0, min(14.0, 0.45 * f41)))
+        sig.shift(LEFT * max(0.0, sig.get_right()[0] - (sp.center[0] + sp.w / 2 - 0.12)))   # keep it inside the frame
+        noi = outlined("noise", 28).move_to(sp.P(12, 96))
         self.add(sig, noi)
         self.wait(0.8)
 
@@ -582,7 +599,7 @@ class M3_Waste(Scene):
 # v5: M4 uses the climber's true latent spectrum P(omega) (data/sfs_v3.npz P_14, the same data as the spectrogram) and
 # the paper's noise floor, where the SNR (1 - sigma)^2 P / sigma^2 equals delta. A ring is shown once its power rises
 # above the floor and it fits in the current latent, so rings come out of the noise one by one. The floor meets the
-# power law at the spectral frontier (the black line on the right panel). Keep / grow = the real schedule.
+# power law at the spectral frontier (v7: that line is no longer drawn on the right panel). Keep / grow = the real schedule.
 P14 = np.log10(Z["P_14"])
 SIG = Z["sig"].astype(float)
 with np.errstate(divide="ignore"):
@@ -702,7 +719,6 @@ class M4_Trace(Scene):
         fm, lw, mk = always_redraw(floor_mob), always_redraw(law), always_redraw(marks)
 
         # right: the traced schedule
-        fr = sp.frontier(sw=2)
         frame_c = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
         lc = tx("traced latent size", 26).move_to([sp.center[0], la.get_center()[1], 0])
         stl = always_redraw(lambda: sp.stairs(oc, OURS, 4, upto=cur() + 1, halo=BLACK))
@@ -710,7 +726,7 @@ class M4_Trace(Scene):
                              .move_to([sp.P(cur() + 0.5, 0)[0], sp.center[1], 0]))
         stp = always_redraw(lambda: tx(f"step {cur() + 1} / {N}", 22, GREY_B).next_to(frame_c, DOWN, buff=0.18))
         yl = tx("compute per step →", 20, GREY_B).rotate(PI / 2).next_to(frame_c, LEFT, buff=0.12)
-        self.add(frame, im, la, cnt, fm, base, lw, mk, lb, sp.im, frame_c, fr, lc, stl, colm, stp, yl)
+        self.add(frame, im, la, cnt, fm, base, lw, mk, lb, sp.im, frame_c, lc, stl, colm, stp, yl)   # v7: no frontier line
         self.wait(0.8)
         for i in range(N - 1):
             grow = sides[i + 1] > sides[i]
@@ -740,8 +756,8 @@ COLS = ["full resolution", "TeaCache", "Bottleneck", "RALU", "SPEED", "Spectral 
 # (row, column): (note, ring centre u, v and radius as fractions of the image side or None, note corner or None = above
 # the ring). 4K notes checked on 4096² crops.
 NOTES = {(1, 3): ("two leopards", None, None, None, DOWN),
-         (2, 1): ("two helmets", 0.35, 0.32, 0.10, DOWN), (2, 4): ("stray shadow", 0.27, 0.51, 0.10, DOWN),
-         (3, 1): ("broken robot", 0.40, 0.36, 0.17, DOWN), (3, 2): ("red smear", 0.52, 0.87, 0.09, None)}
+         # v7: 4K rows have no per-failure notes; every image except ours gets a red outline + "broken generation"
+         **{(r, j): ("broken generation", "box", None, None, DOWN) for r in (2, 3) for j in range(5)}}
 
 
 class M5_Results(Scene):
@@ -767,11 +783,13 @@ class M5_Results(Scene):
                 if (r, j) in NOTES:
                     nt, u, v, rr, nc = NOTES[(r, j)]
                     f = VGroup()
-                    if u is not None:
+                    if u == "box":
+                        f.add(SurroundingRectangle(m, color=RED, stroke_width=6, buff=0.0))
+                    elif u is not None:
                         ring = Circle(radius=rr * S, color=RED, stroke_width=4).move_to(
                             m.get_corner(UL) + np.array([u * S, -v * S, 0]))
                         f.add(ring)
-                    f.add(on_corner(badge(nt, 22, RED), m, nc) if nc is not None
+                    f.add(on_corner(badge(nt, 18 if u == "box" else 22, RED), m, nc) if nc is not None
                           else badge(nt, 22, RED).next_to(f[0], UP, buff=0.05))
                     fails.append(f)
                 g.add(cell)
