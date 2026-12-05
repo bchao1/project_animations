@@ -10,6 +10,11 @@ Usage (state = state.json, or the folder that ArtifactData list wrote with out_d
   python3 gemini.py plan   --state DB_DIR --task task.txt [--out out.md]
   python3 gemini.py edit   --state DB_DIR [--out edits.json]
   python3 gemini.py rewrite --state DB_DIR --task task.txt [--out out.md]   # Hydrogen, free-form rewrite task
+  python3 gemini.py match  --state DB_DIR [--out match.json]                # Neon: best clip per post, or a new-clip spec
+
+Thread first, clips second (Brian, 2026-12-05): every task sees the rendered clips as good options to use, but the
+story leads. Where no clip shows a post's point, Gemini proposes a new clip spec (stored in the post's clipNote).
+`match` re-pairs every post with the best clip. --no-clips hides the clip list for a pure text pass.
   python3 gemini.py writes --state DB_DIR --edits edits.json --out writes.json   # batch for ArtifactData
 
 Loop for "apply the comments":
@@ -30,7 +35,7 @@ RUNS = HERE / "runs"
 PAPER = Path("/home/bchao/wavelet-diffusion/submission/adaptive-speed-cvpr2027/sec")
 CLIP_README = HERE.parent / "clips" / "README.txt"
 AGY = os.path.expanduser("~/.local/bin/agy-paid")
-MODELS = {"plan": "gemini-4-neon-high", "edit": "gemini-4-hydrogen-high", "rewrite": "gemini-4-hydrogen-high"}
+MODELS = {"plan": "gemini-4-neon-high", "match": "gemini-4-neon-high", "edit": "gemini-4-hydrogen-high", "rewrite": "gemini-4-hydrogen-high"}
 
 STYLE = """Writing rules for every post:
 - Plain English: short sentences, active voice, plain words. No em-dashes, no semicolons.
@@ -127,7 +132,8 @@ def run(mode, prompt, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["plan", "edit", "writes", "rewrite"])
+    ap.add_argument("mode", choices=["plan", "edit", "writes", "rewrite", "match"])
+    ap.add_argument("--no-clips", action="store_true", help="hide the clip list for a pure text pass")
     ap.add_argument("--edits")
     ap.add_argument("--versions", default="", help="writes: col/id=version,... from the ArtifactData list result "
                     "(out_dir files do not carry the version)")
@@ -144,8 +150,21 @@ def main():
         return make_writes(state, json.loads(Path(a.edits).read_text()), a.out or "writes.json")
     ctx = (f"You are helping write an X (Twitter) launch for the research paper 'Spectral Tracing' "
            f"(CVPR 2027 submission). Do not edit any files. Answer in the chat only.\n\n{STYLE}\n\n{FACTS}\n\n"
-           f"PAPER TEXT (abstract and introduction):\n{paper_text()}\n\nVIDEO CLIPS available to pair with posts:\n"
-           f"{clip_catalog()}\n\nCURRENT THREADS:\n{thread_text(state)}\n")
+           f"PAPER TEXT (abstract and introduction):\n{paper_text()}\n\n"
+           + (f"VIDEO CLIPS already rendered (all good options to use; the thread's story leads, and a post may "
+              f"instead ask for a new clip when none of these shows its point):\n{clip_catalog()}\n\n"
+              if (not a.no_clips or a.mode == "match") else "")
+           + f"CURRENT THREADS:\n{thread_text(state)}\n")
+    if a.mode == "match":
+        task = ("Pair every post of the main thread and Brian's thread with the clip that shows what the post says. "
+                "A clip may be used once. If no clip shows the post's point well, say so and write a short spec for a "
+                "new clip (what the viewer sees in the first 2 s, then the beats, about 10 to 20 s). Credits and "
+                "sign-off posts need no clip. Return ONLY one JSON object: {\"posts\": [{\"post\": \"<id>\", "
+                "\"clip\": \"<clip name or empty>\", \"fit\": \"good|weak|none\", \"new_clip\": \"<spec or empty>\"}]}")
+        text = run("match", ctx + "\n\nTASK:\n" + task, None)
+        m = re.search(r"\{.*\}", text, re.S)
+        Path(a.out or "match.json").write_text(json.dumps(json.loads(m.group(0)), indent=1, ensure_ascii=False))
+        return
     if a.mode in ("plan", "rewrite"):
         task = Path(a.task).read_text() if a.task and os.path.exists(a.task) else (a.task or "")
         run(a.mode, ctx + "\n\nTASK:\n" + task, a.out)

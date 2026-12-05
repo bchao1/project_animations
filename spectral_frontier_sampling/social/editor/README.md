@@ -1,7 +1,7 @@
 # Thread editor for the Spectral Tracing X launch
 
 The editor is a claude.ai artifact page: https://claude.ai/artifact/2sqnkUM7CyPiYDb4XyCdqR (private to Brian).
-Each post shows its text beside its video clip. Brian types in a post, picks a clip, and leaves comments on the text or on a clip at a timestamp.
+The page has three tabs. Threads: each post's text beside its clip, with comments on the text or on a clip at a timestamp. Co-author posts: other people add their own posts that quote a post of the two threads (posts with `thread: "community"`, plus `account` and `quotes`). Clip library: all 19 clips, unused and used, with "Put in post". A post can also hold `clipNote`, a spec for a clip that still needs to be made.
 
 ## Who writes the text
 
@@ -29,7 +29,7 @@ Both models run through `~/.local/bin/agy-paid` (the Antigravity CLI on the Gemi
 | Collection | One document per | Fields |
 |---|---|---|
 | `threads` | thread | `name`, `account`, `lane`, `order` |
-| `posts` | post | `thread`, `order`, `text`, `clip`, `source`, `ref` (earlier draft), `updatedAt`, `updatedBy` |
+| `posts` | post | `thread` (master, brian or community), `order`, `text`, `clip`, `clipNote`, `account` and `quotes` (community only), `source`, `ref` (earlier draft), `updatedAt`, `updatedBy` |
 | `comments` | comment | `post`, `target` (text or video), `quote`, `clip`, `t` (seconds), `body`, `status` (open, done, dismissed), `reply`, `replyBy` |
 | `versions` | saved old text | `post`, `text`, `by`, `note`, `at` |
 | `notes` | Gemini planning note | `title`, `body` (Markdown), `by`, `model`, `at` |

@@ -99,6 +99,28 @@ video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; bo
 .dup { font: 11.5px var(--mono); color: var(--signal); background: var(--signal-soft); padding: 3px 7px; border-radius: 5px; }
 .empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 28px; color: var(--muted); margin-top: 24px; }
 .addpost { margin: 2px 0 0; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tab { font: 500 13.5px var(--sans); padding: 7px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--noise-soft); color: var(--noise); border-color: var(--noise); }
+.tab .n { font: 11px var(--mono); margin-left: 4px; opacity: 0.8; }
+.filters { margin: 4px 0 6px; }
+.notes .note { padding: 0; border-top: 1px solid var(--line); }
+.notes .note > summary { cursor: pointer; padding: 10px 18px; font: 13px var(--mono); color: var(--muted); }
+.notes .note .md { max-height: 420px; overflow: auto; padding: 0 18px 14px; }
+.clipnote { width: 100%; font: 13px var(--sans); color: var(--ink); background: var(--panel); border: 1px dashed var(--line); border-radius: 7px; padding: 6px 8px; }
+.clipnote:focus { outline: 2px solid var(--noise); outline-offset: 1px; }
+.cbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 18px; }
+.cbar label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.cbar input, .cbar select, .meta-in { font: 14px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; max-width: 100%; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.libcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.libcard.unused { border-color: var(--noise); }
+.libcard h3 { font: 600 14px var(--mono); margin: 0; }
+.uses { display: flex; flex-wrap: wrap; gap: 4px; }
+.use { font: 11.5px var(--mono); color: var(--noise); background: var(--noise-soft); border: 0; border-radius: 5px; padding: 3px 7px; cursor: pointer; }
+.free { font: 11.5px var(--mono); color: var(--ok); background: var(--ok-soft); border-radius: 5px; padding: 3px 7px; }
+.libgroup { font: 600 16px var(--display); margin: 22px 0 10px; }
 @media (max-width: 860px) {
   .post { grid-template-columns: minmax(0, 1fr); }
   .pv { border-left: 0; border-top: 1px solid var(--line); }
@@ -110,15 +132,31 @@ video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; bo
 <header class="top">
   <div class="wrap">
     <h1>Spectral Tracing <span>Thread Editor</span></h1>
-    <div class="filters" id="filters" role="group" aria-label="Show thread"></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Page sections"></nav>
     <div class="status" id="status">Connecting to the shared store…</div>
   </div>
 </header>
 
 <main class="wrap">
+ <section class="panel" id="panel-threads">
   <p class="how"><strong>How edits work.</strong> Type in a post and it saves by itself. To ask for a change, select words and press <strong>Comment on text</strong>, or pause a clip and press <strong>Comment at 0:07</strong>. Then tell Claude Code “apply the comments”. Claude sends text changes to Gemini 4 Hydrogen and planning questions to Gemini 4 Neon, then writes the new text here. The old text stays under History.</p>
   <div id="notes"></div>
-  <div id="threads"></div>
+  <div class="filters" id="filters" role="group" aria-label="Show thread"></div>
+  <div id="thread-list"></div>
+ </section>
+ <section class="panel" id="panel-coauthors" hidden>
+  <p class="how"><strong>Co-author posts.</strong> Add your own post that quotes or replies to the main thread or Brian's thread. Write your handle, pick the post you quote, then write the text and pick a clip, or describe the clip you want made. Brian sees every post here.</p>
+  <div class="cbar">
+    <label>Your handle <input id="c-account" placeholder="@yourhandle" autocomplete="off"></label>
+    <label>Quotes <select id="c-quotes"></select></label>
+    <button class="btn primary" id="c-add">Add a post</button>
+  </div>
+  <div id="community"></div>
+ </section>
+ <section class="panel" id="panel-clips" hidden>
+  <p class="how"><strong>Clip library.</strong> All 19 rendered clips, unused and already in posts. Any clip can go into any post, and a clip can be in more than one post. Use "Put in post" to swap a clip in, or click a post name to jump to it. If no clip fits a post, describe the clip you need under that post's video.</p>
+  <div id="library"></div>
+ </section>
 </main>
 
 <script>
@@ -144,11 +182,10 @@ const CLIPS = {
   E13_ComputeAxis: "27 s. Why the frequency axis can be re-spaced so that area is compute."
 };
 const THREAD_FALLBACK = [
-  { id: "master", name: "Master thread", account: "@GordonWetzstein", lane: "Main launch", order: 1 },
-  { id: "brian", name: "Brian quote thread", account: "@BrianCChao", lane: "Origin and lineage", order: 2 },
-  { id: "austin", name: "Austin quote thread", account: "@austinthchi", lane: "Skeptic to evidence", order: 3 },
-  { id: "author3", name: "Senior co-author quote thread", account: "@<author3>", lane: "Question to vision", order: 4 }
+  { id: "master", name: "Main thread", account: "@GordonWetzstein", lane: "Key idea", order: 1 },
+  { id: "brian", name: "Brian deep dive", account: "@BrianCChao", lane: "Deep dive", order: 2 }
 ];
+const TABS = [{ id: "threads", name: "Threads" }, { id: "coauthors", name: "Co-author posts" }, { id: "clips", name: "Clip library" }];
 const AGENTS = { claude: "Claude Code", "gemini-hydrogen": "Gemini 4 Hydrogen", "gemini-neon": "Gemini 4 Neon" };
 
 const S = { db: null, user: null, myId: null, canWrite: true, threads: [], posts: new Map(), comments: [], versions: [], notes: [],
@@ -206,10 +243,12 @@ function refreshStatus() {
   st.append(h("b", { text: String(S.posts.size) }), " posts · ", h("b", { text: String(open) }), ` open comment${open === 1 ? "" : "s"}`);
 }
 
-function threadsSorted() { const t = S.threads.length ? S.threads : THREAD_FALLBACK; return [...t].sort((a, b) => (a.order || 0) - (b.order || 0)); }
+function threadsSorted() { const t = (S.threads.length ? S.threads : THREAD_FALLBACK).filter(x => x.id !== "community"); return [...t].sort((a, b) => (a.order || 0) - (b.order || 0)); }
 function postsOf(tid) { return [...S.posts.values()].filter(p => p.thread === tid).sort((a, b) => (a.order || 0) - (b.order || 0)); }
 function clipUses() { const m = {}; for (const p of S.posts.values()) if (p.clip) (m[p.clip] = m[p.clip] || []).push(p); return m; }
-function labelOf(p) { const list = postsOf(p.thread); const t = threadsSorted().find(x => x.id === p.thread); return `${(t && t.name) || p.thread} ${list.indexOf(p) + 1}/${list.length}`; }
+function labelOf(p) {
+  if (p.thread === "community") return `Co-author post${p.account ? " by " + p.account : ""}`;
+  const list = postsOf(p.thread); const t = threadsSorted().find(x => x.id === p.thread); return `${(t && t.name) || p.thread} ${list.indexOf(p) + 1}/${list.length}`; }
 
 function renderFilters() {
   const f = $("#filters"); f.textContent = "";
@@ -223,11 +262,11 @@ function renderNotes() {
   const box = $("#notes"); box.textContent = "";
   if (!S.notes.length) return;
   const notes = [...S.notes].sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
-  const d = h("details", { class: "notes", open: true });
-  d.append(h("summary", {}, document.createTextNode("Planning notes"), h("span", { class: "tag", text: `${notes.length} from Gemini` })));
+  const d = h("details", { class: "notes" });
+  d.append(h("summary", {}, document.createTextNode("Planning notes"), h("span", { class: "tag", text: `${notes.length} notes` })));
   for (const n of notes) {
-    const div = h("div", { class: "note" });
-    div.append(h("div", { class: "note-meta", text: `${n.title || "Note"} · ${who(n.by)}${n.at ? " · " + fmtWhen(n.at) : ""}` }));
+    const div = h("details", { class: "note" });
+    div.append(h("summary", { text: `${n.title || "Note"} · ${who(n.by)}${n.at ? " · " + fmtWhen(n.at) : ""}` }));
     const body = h("div", { class: "md" }); body.innerHTML = md(n.body || ""); div.append(body);
     d.append(div);
   }
@@ -317,6 +356,89 @@ async function saveComment(p) {
 async function setCommentStatus(c, status) { try { await S.db.doc("comments/" + c.id).update({ status }); } catch (e) {} }
 async function deleteComment(c) { try { await S.db.doc("comments/" + c.id).delete(); } catch (e) {} }
 
+async function saveField(id, data) { if (!S.db) return; try { await S.db.doc("posts/" + id).update(data); } catch (e) { alertRow(id, e); } }
+function quotable() { return threadsSorted().flatMap(t => postsOf(t.id)); }
+function fillQuoteSelect(sel, value) {
+  const opts = [["", "Pick a post"], ...quotable().map(q => [q.id, labelOf(q) + ": " + (q.text || "").slice(0, 50)])];
+  const sig = opts.map(o => o.join("|")).join("~") + "#" + value;
+  if (sel.dataset.sig === sig) return; sel.dataset.sig = sig; sel.textContent = "";
+  for (const [v, t] of opts) sel.append(h("option", { value: v, text: t }));
+  sel.value = value;
+}
+async function addCommunityPost() {
+  if (!S.db) return;
+  const account = $("#c-account").value.trim(), quotes = $("#c-quotes").value;
+  try { localStorage.setItem("st-editor-handle", account); } catch (e) {}
+  const id = "community-" + Date.now().toString(36);
+  await S.db.doc("posts/" + id).set({ thread: "community", order: Date.now(), account, quotes, text: "", clip: "", clipNote: "", source: "", ref: "", by: S.myId || "viewer", updatedAt: new Date().toISOString(), updatedBy: S.myId || "viewer" });
+  showTab("coauthors"); setTimeout(() => { const r = S.rows.get(id); if (r) { r.el.scrollIntoView({ block: "center" }); r.ta.focus(); } }, 300);
+}
+
+/* ---------- tabs ---------- */
+let curTab = "threads";
+function renderTabs() {
+  const nav = $("#tabs"); nav.textContent = "";
+  const counts = { threads: quotable().length, coauthors: postsOf("community").length, clips: Object.keys(CLIPS).length };
+  for (const t of TABS) nav.append(h("button", { class: "tab", role: "tab", "aria-selected": String(curTab === t.id), onclick: () => showTab(t.id) }, document.createTextNode(t.name), h("span", { class: "n", text: String(counts[t.id]) })));
+}
+function showTab(id, fromHash) {
+  if (!TABS.some(t => t.id === id)) id = "threads";
+  curTab = id; for (const t of TABS) $("#panel-" + t.id).hidden = t.id !== id;
+  if (!fromHash && location.hash !== "#" + id) { try { history.replaceState(null, "", "#" + id); } catch (e) { location.hash = id; } }
+  renderTabs();
+}
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1), true));
+function jumpTo(p) {
+  showTab(p.thread === "community" ? "coauthors" : "threads");
+  if (p.thread !== "community" && S.filter !== "all" && S.filter !== p.thread) { S.filter = "all"; renderFilters(); applyFilter(); }
+  const r = S.rows.get(p.id); if (r) setTimeout(() => r.el.scrollIntoView({ block: "center" }), 50);
+}
+
+/* ---------- clip library ---------- */
+const lib = new Map();
+function renderLibrary(uses) {
+  const host = $("#library");
+  const names = Object.keys(CLIPS);
+  const unused = names.filter(n => !(uses[n] || []).length), used = names.filter(n => (uses[n] || []).length);
+  const sig = unused.join(",") + "|" + used.join(",");
+  if (host.dataset.sig !== sig) {
+    host.dataset.sig = sig; host.textContent = "";
+    for (const [title, list] of [[`Unused clips (${unused.length})`, unused], [`Clips in posts (${used.length})`, used]]) {
+      if (!list.length) continue;
+      host.append(h("h2", { class: "libgroup", text: title }));
+      const grid = h("div", { class: "lib" });
+      for (const n of list) {
+        let c = lib.get(n);
+        if (!c) {
+          c = { uses: h("div", { class: "uses" }), sel: h("select", { class: "clip", id: "lib-" + n, "aria-label": "Put " + n + " in a post" }) };
+          c.sel.addEventListener("change", async () => { const pid = c.sel.value; if (!pid) return; await setClip(pid, n); c.sel.value = ""; });
+          c.el = h("article", { class: "libcard" }, h("h3", { text: n }),
+            h("video", { src: `clips/${n}.mp4`, controls: true, muted: true, playsinline: true, preload: "metadata", loop: true }),
+            h("div", { class: "cdesc", text: CLIPS[n] }), c.uses, c.sel);
+          lib.set(n, c);
+        }
+        grid.append(c.el);
+      }
+      host.append(grid);
+    }
+  }
+  const all = [...quotable(), ...postsOf("community")];
+  for (const n of names) {
+    const c = lib.get(n); if (!c) continue;
+    const u = uses[n] || [];
+    c.el.classList.toggle("unused", !u.length);
+    c.uses.textContent = "";
+    if (!u.length) c.uses.append(h("span", { class: "free", text: "Not in any post" }));
+    for (const p of u) c.uses.append(h("button", { class: "use", text: labelOf(p), onclick: () => jumpTo(p) }));
+    const sig2 = all.map(p => p.id + ":" + (p.clip || "")).join(",");
+    if (c.sel.dataset.sig !== sig2) {
+      c.sel.dataset.sig = sig2; c.sel.textContent = "";
+      c.sel.append(h("option", { value: "", text: "Put in post…" }));
+      for (const p of all) c.sel.append(h("option", { value: p.id, text: `${labelOf(p)}${p.clip ? " (now " + p.clip + ")" : " (no clip)"}`, disabled: p.clip === n }));
+    }
+  }
+}
+
 function buildRow(p) {
   const r = { dirty: false, saving: false, lastSaved: p.text || "" };
   r.num = h("span", { class: "num" });
@@ -357,7 +479,17 @@ function buildRow(p) {
   r.cdesc = h("div", { class: "cdesc" });
   r.dup = h("span", { class: "dup", hidden: true });
   r.vbtn = h("button", { class: "btn", text: "Comment at 0:00", onclick: () => openComposer(S.posts.get(p.id), "video") });
-  const right = h("div", { class: "pv" }, h("div", { class: "row" }, r.sel, r.dup), r.media, h("div", { class: "row" }, r.vbtn), r.cdesc);
+  r.clipnote = h("input", { class: "clipnote", id: "clipnote-" + p.id, "aria-label": "Clip that still needs to be made", placeholder: "No clip fits? Describe the clip to make" });
+  r.clipnote.addEventListener("input", () => { clearTimeout(timers.get("cn" + p.id)); timers.set("cn" + p.id, setTimeout(() => saveField(p.id, { clipNote: r.clipnote.value }), 900)); });
+  const right = h("div", { class: "pv" }, h("div", { class: "row" }, r.sel, r.dup), r.media, h("div", { class: "row" }, r.vbtn), r.cdesc, r.clipnote);
+  if (p.thread === "community") {
+    r.upBtn.hidden = true; r.downBtn.hidden = true;
+    r.acct = h("input", { class: "meta-in", id: "acct-" + p.id, "aria-label": "Handle", placeholder: "@handle", size: "16" });
+    r.acct.addEventListener("change", () => saveField(p.id, { account: r.acct.value.trim() }));
+    r.qsel = h("select", { class: "meta-in", id: "quotes-" + p.id, "aria-label": "Post this quotes" });
+    r.qsel.addEventListener("change", () => saveField(p.id, { quotes: r.qsel.value }));
+    left.insertBefore(h("div", { class: "meta-row" }, document.createTextNode("By"), r.acct, document.createTextNode("quoting"), r.qsel), left.children[1]);
+  }
   r.el = h("article", { class: "post", id: "post-" + p.id }, left, right);
   r.clip = null;
   S.rows.set(p.id, r);
@@ -366,7 +498,12 @@ function buildRow(p) {
 
 function updateRow(p, uses) {
   const r = S.rows.get(p.id); if (!r) return;
-  r.num.textContent = labelOf(p).split(" ").pop();
+  r.num.textContent = p.thread === "community" ? "Co-author" : labelOf(p).split(" ").pop();
+  if (document.activeElement !== r.clipnote && r.clipnote.value !== (p.clipNote || "")) r.clipnote.value = p.clipNote || "";
+  if (r.acct) {
+    if (document.activeElement !== r.acct && r.acct.value !== (p.account || "")) r.acct.value = p.account || "";
+    fillQuoteSelect(r.qsel, p.quotes || "");
+  }
   r.src.textContent = p.source || ""; r.src.hidden = !p.source; r.src.className = /draft 3/.test(p.source || "") ? "src old" : "src";
   const focused = document.activeElement === r.ta;
   if ((p.text || "") !== r.ta.value) {
@@ -431,7 +568,7 @@ function updateRow(p, uses) {
 
 function render() {
   const key = threadsSorted().map(t => t.id + ":" + postsOf(t.id).map(p => p.id).join(",")).join("|");
-  const host = $("#threads");
+  const host = $("#thread-list");
   if (key !== S.structureKey) {
     S.structureKey = key; host.textContent = "";
     if (!S.posts.size) {
@@ -448,8 +585,19 @@ function render() {
     for (const id of [...S.rows.keys()]) if (!S.posts.has(id)) S.rows.delete(id);
     renderFilters(); applyFilter();
   }
+  const ckey = postsOf("community").map(p => p.id).join(",");
+  const chost = $("#community");
+  if (ckey !== S.communityKey) {
+    S.communityKey = ckey; chost.textContent = "";
+    const cps = postsOf("community");
+    if (!cps.length) chost.append(h("div", { class: "empty", text: "No co-author posts yet. Add one above: it quotes a post from the main thread or Brian's thread." }));
+    for (const p of cps) { const r = S.rows.get(p.id) || buildRow(p); chost.append(r.el); }
+  }
+  fillQuoteSelect($("#c-quotes"), $("#c-quotes").value || "master-01");
   const uses = clipUses();
   for (const p of S.posts.values()) updateRow(p, uses);
+  renderLibrary(uses);
+  renderTabs();
   refreshStatus();
 }
 
@@ -463,6 +611,9 @@ async function resolveNames() {
   try { const ps = await S.user.profiles(need); let changed = false; for (const id of need) { const n = ps && ps[id] && ps[id].name; S.names[id] = n || ""; if (n) changed = true; } if (changed) { S.structureKey = S.structureKey; for (const p of S.posts.values()) updateRow(p, clipUses()); } } catch (e) {}
 }
 
+$("#c-add").addEventListener("click", addCommunityPost);
+try { $("#c-account").value = localStorage.getItem("st-editor-handle") || ""; } catch (e) {}
+showTab(location.hash.slice(1) || "threads", true);
 renderFilters(); render();
 
 (async () => {
