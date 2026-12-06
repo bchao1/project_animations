@@ -1,6 +1,6 @@
 # Spectral Tracing X launch: final main posts
 
-Snapshot of the thread editor on 2026-12-06, after Brian marked the main posts final. Each post names its clip in `clips/`.
+Snapshot of the thread editor on 2026-12-06, after Brian marked the main posts final (plain openers, no IMO). Each post names its clip in `clips/`.
 
 Still open before posting: the arXiv link (`<id>`) in the last post of each thread.
 
@@ -13,9 +13,9 @@ When: Key idea.
 Clip: `M0_RaceWall.mp4`
 
 ```text
-Does a foggy lake need the same compute as a crowded street?
+Diffusion models spend the same compute on a foggy lake as on a crowded street. Why pay full resolution for frequencies still buried in noise?
 
-Introducing Spectral Tracing, a training-free sampler that estimates each image's spectral frontier online (the highest frequency that has emerged from noise) and grows the latent continuously right along it. 1/9🧵
+Introducing Spectral Tracing: a training-free sampler that estimates each image's spectral frontier online and grows the latent right along it. On FLUX.2 [klein] at 2048x2048, we sample natural images 4.7x faster than full resolution with comparable quality. 1/9🧵
 ```
 
 ### 2/9 `master-02`
@@ -23,11 +23,9 @@ Introducing Spectral Tracing, a training-free sampler that estimates each image'
 Clip: `E2_Sweep.mp4`
 
 ```text
-Diffusion resolves low frequencies first and high frequencies later.
+Our starting point is a simple observation: diffusion builds images coarse to fine, resolving low frequencies early and high frequencies late.
 
-At each denoising step, averaging concentric rings of the 2D frequency spectrum builds one vertical column of a spectrogram.
-
-The spectral frontier marks the boundary between the signal and noise regions.
+At each step, averaging concentric rings of the 2D spectrum forms one column of a spectrogram. The spectral frontier marks where clean signal rises above noise.
 ```
 
 ### 3/9 `master-03`
@@ -35,11 +33,9 @@ The spectral frontier marks the boundary between the signal and noise regions.
 Clip: `M3_Waste.mp4`
 
 ```text
-The Nyquist limit ties this frontier directly to latent size: an n x n latent holds frequencies up to n/2.
+By the Nyquist limit, an n x n latent holds frequencies up to n/2. Every token above an image's spectral frontier, the highest clean frequency, pays for pure noise.
 
-Every token above the spectral frontier is compute spent on pure noise.
-
-In our spectrogram analysis, full-resolution sampling spends 83% of its compute on noise-dominated frequencies.
+The result? In our spectrogram analysis, full-resolution sampling spends 83% of its compute on noise-dominated frequencies.
 ```
 
 ### 4/9 `master-04`
@@ -47,9 +43,9 @@ In our spectrogram analysis, full-resolution sampling spends 83% of its compute 
 Clip: `E7_Heuristic.mp4`
 
 ```text
-Fixed schedules fall short in two ways. Each 2x jump adds frequencies that are still noise. Fixed stages also cannot match both smooth scenes, whose details emerge late, and detailed ones, whose details emerge early.
+Fixed resolution schedules fall short in two ways. Each 2x jump adds frequencies still buried in noise, and shared stage times mistime both smooth and detailed scenes.
 
-Spectral Tracing sizes the latent just above each image's frontier in small steps. The hatched area shows the extra compute fixed schedules spend above Spectral Tracing.
+We grow the latent just above each image's frontier in small steps instead. The hatched area shows the extra compute fixed schedules waste.
 ```
 
 ### 5/9 `master-05`
@@ -57,11 +53,9 @@ Spectral Tracing sizes the latent just above each image's frontier in small step
 Clip: `M4_Trace.mp4`
 
 ```text
-Is finding the frontier while sampling a chicken-and-egg problem? No.
+To track each image's frontier online, we use a closed-form estimator. Spectral power correlates across frequencies, so we infer power at the latent's Nyquist limit directly from already-clean low frequencies.
 
-Spectral power correlates across frequencies, so a closed-form estimator infers power at the current latent's Nyquist frequency from already-clean low frequencies.
-
-When it rises above noise, the latent grows by a few tokens. This takes no training, no extra network calls, and just a couple of FFTs per step.
+When that power rises above noise, we grow the latent by a few tokens. This needs no training, no extra network calls, and a couple of FFTs per step.
 ```
 
 ### 6/9 `master-06`
@@ -69,9 +63,9 @@ When it rises above noise, the latent grows by a few tokens. This takes no train
 Clip: `M5_Results.mp4`
 
 ```text
-On FLUX.2 [klein] at 2048x2048, Spectral Tracing samples natural images 4.7x faster than full resolution with comparable image quality, beating TeaCache, Bottleneck Sampling, and RALU in quality at the same speed.
+We evaluate Spectral Tracing on FLUX.2 [klein] at 2048x2048. It samples natural images 4.7x faster than full resolution with comparable quality, outperforming TeaCache, Bottleneck Sampling, and RALU at the same speed.
 
-At 4096x4096, Spectral Tracing extrapolates past the model's 4 MP training size and reaches 6.75x speedup. It still generates clean images while full resolution and the time-matched baselines break.
+At 4096x4096, past the model's 4 MP training size, we reach 6.75x speedup while keeping images clean where full resolution breaks.
 ```
 
 ### 7/9 `master-07`
@@ -79,9 +73,9 @@ At 4096x4096, Spectral Tracing extrapolates past the model's 4 MP training size 
 Clip: `M8_Video.mp4`
 
 ```text
-Spectral Tracing works for video diffusion models too, with no training required.
+Spectral Tracing transfers directly to video diffusion models, with no training required.
 
-It speeds up both bidirectional models like Wan2.2-TI2V-5B (1.46x faster) and autoregressive models like 4-step, 720p Self-Forcing (1.42x faster), while keeping comparable video quality.
+We achieve 1.46x speedup over full resolution on the bidirectional Wan2.2-TI2V-5B model and 1.42x on the autoregressive 4-step, 720p Self-Forcing model, with comparable video quality.
 ```
 
 ### 8/9 `master-09`
@@ -89,9 +83,9 @@ It speeds up both bidirectional models like Wan2.2-TI2V-5B (1.46x faster) and au
 Clip: `M7_Stacks.mp4`
 
 ```text
-Spectral Tracing only changes latent size, so it stacks with accelerators that cut steps, cache features, or sparsify attention.
+A neat property of changing just the latent size is that Spectral Tracing stacks cleanly with accelerators that cut steps, cache features, or sparsify attention.
 
-Combined, it is 2.5x faster than 4-step distilled FLUX.2 [klein] alone, 2.8x faster than TeaCache alone, and 4.0x faster than SpargeAttn alone.
+Combined, we run 2.5x faster than 4-step distilled FLUX.2 [klein] alone, 2.8x faster than TeaCache alone, and 4.0x faster than SpargeAttn alone.
 ```
 
 ### 9/9 `master-10`
@@ -116,9 +110,9 @@ Clip: `M1G_AdaptiveGrid.mp4`
 Quotes: `master-01`
 
 ```text
-Each image grows its latent on its own schedule.
+Why hand-pick resolution schedules for progressive diffusion sampling?
 
-Four 2K and four 4K images, smooth to detailed: detailed ones grow early, and smooth ones stay coarse. On FLUX.2 [klein], Spectral Tracing averages 4.73x faster at 2048x2048 (comparable image quality) and 6.75x at 4096x4096. 1/7
+In Spectral Tracing, each image grows on its own schedule, as shown across these 2K and 4K scenes. On FLUX.2 [klein], it averages 4.73x faster at 2048x2048 with comparable quality and 6.75x faster at 4096x4096. (Full thread below) 1/7
 ```
 
 ### 2/7 `brian-02b`
@@ -126,9 +120,9 @@ Four 2K and four 4K images, smooth to detailed: detailed ones grow early, and sm
 Clip: `M2_Spectrogram.mp4`
 
 ```text
-How does each image find its schedule? Diffusion generates images from coarse to fine, resolving low frequencies first and high frequencies later.
+This spectrogram shows what a diffusion model actually builds at each step.
 
-Stacking the 2D frequency spectrum across denoising steps builds a spectrogram. Its spectral frontier separates clean signal from noise.
+Coarse structures emerge early and fine details emerge late. Stacking the 2D frequency spectrum over denoising steps reveals the exact spectral frontier separating clean signal from pure noise.
 ```
 
 ### 3/7 `brian-03`
@@ -136,11 +130,9 @@ Stacking the 2D frequency spectrum across denoising steps builds a spectrogram. 
 Clip: `E12_Test.mp4`
 
 ```text
-At each step, Spectral Tracing takes the resolved low frequencies of the clean estimate (white dots) and extrapolates their power curve (dashed curve).
+We use a single closed-form test to size the latent.
 
-It compares that curve at the current latent's edge against the next step's noise floor (blue line).
-
-Below the floor, the latent keeps its size. Above it, the sampler follows the curve out to the first size whose edge sits back under the floor. One rule picks both when and how much to grow.
+We fit a power curve (dashed curve) to resolved low frequencies (white dots) and test the edge against the next noise floor (blue line). Below it, keep the latent. Above it, jump to the smallest size back under the floor. One rule picks when and how much to grow.
 ```
 
 ### 4/7 `brian-02`
@@ -148,9 +140,9 @@ Below the floor, the latent keeps its size. Above it, the sampler follows the cu
 Clip: `E10_WallSchedules.mp4`
 
 ```text
-Why let each image pick its own resolution schedule? Our earlier paper, Spectral Progressive Diffusion (NeurIPS 2026), used fixed stages (1/4, 1/2, 1) on one shared schedule.
+In our earlier NeurIPS 2026 paper, Spectral Progressive Diffusion, we used fixed 1/4, 1/2, 1 stages on a shared schedule.
 
-Fixed stages waste compute on big jumps and mistime scenes. Here, smooth scenes grow late and detailed scenes grow early. Per-image timing on a fixed 2-stage ladder reaches 2.80x, while tracing the frontier in small steps reaches 4.73x.
+Big jumps still waste compute, and smooth scenes grow late while detailed ones grow early. Per-image timing on a fixed 2-stage ladder reaches 2.80x, while tracing the frontier in small steps hits 4.73x.
 ```
 
 ### 5/7 `brian-04`
@@ -158,9 +150,9 @@ Fixed stages waste compute on big jumps and mistime scenes. Here, smooth scenes 
 Clip: `E4_Power.mp4`
 
 ```text
-Sorting scenes by band power from smooth to detailed shows why one schedule cannot fit every prompt.
+We sorted 1000 prompts by band power from smooth to detailed, and one schedule cannot fit them all.
 
-On 2K FLUX.2 [klein], Spectral Tracing keeps comparable image quality to full resolution and beats TeaCache, Bottleneck Sampling, and RALU at the same speed. It runs 5.45x faster on the smoothest 5% of prompts and 3.94x faster on the most detailed 5%.
+On 2K FLUX.2 [klein], Spectral Tracing runs 5.45x faster on the smoothest 5% of prompts and 3.94x faster on the most detailed 5%, keeping comparable image quality to full resolution.
 ```
 
 ### 6/7 `brian-03c`
@@ -168,11 +160,9 @@ On 2K FLUX.2 [klein], Spectral Tracing keeps comparable image quality to full re
 Clip: `E14_Code.mp4`
 
 ```text
-In code, Spectral Tracing wraps any flow-matching DiT sampler in 7 added lines.
+Our sampler adds 7 lines of code around a plain flow-matching DiT loop.
 
-It keeps the same model, the same steps, and the same function signature. At each step, it runs two FFTs on the latent and clean estimate, then keeps or grows the latent.
-
-It needs no training, no extra DiT calls, and no stage sizes or switch steps to set. On this prompt, it runs 5.3x faster.
+It keeps the same model, steps, and signature. Each step runs two FFTs on the latent and clean estimate, then keeps or grows the latent. No training. No extra DiT calls. No stage sizes or switch steps to tune. On this prompt, it runs 5.3x faster.
 ```
 
 ### 7/7 `brian-06`
@@ -197,9 +187,9 @@ Clip: `E15_Zoom4K.mp4`
 Quotes: `master-01`
 
 ```text
-At 4096x4096, past FLUX.2 [klein]'s 4 MP training size, full resolution warps or duplicates structures.
+When you push FLUX.2 [klein] to 4096x4096, past its 4 MP training size, full-resolution sampling warps and duplicates structures.
 
-Spectral Tracing starts from a small latent and grows it along the spectral frontier (highest frequency above noise). Scenes stay intact, 6.75x faster on average. 1/5
+Spectral Tracing starts small and grows the latent along each image's spectral frontier, keeping scenes intact while running 6.75x faster on average. (Full thread below) 1/5
 ```
 
 ### 2/5 `brian-03b`
@@ -207,9 +197,9 @@ Spectral Tracing starts from a small latent and grows it along the spectral fron
 Clip: `E13_ComputeAxis.mp4`
 
 ```text
-Why do more tokens bring bigger gains? Token count grows with the square of frequency, so high-frequency bands cost far more compute than low ones.
+Token count grows with frequency squared, so high frequencies dominate diffusion compute.
 
-Re-spacing the vertical frequency axis turns area on the spectrogram into compute. Extending the ceiling from 2K to 4K adds a large high-frequency band that sits above the frontier in noise for most steps, so the waste Spectral Tracing skips grows with resolution.
+Re-spacing the vertical frequency axis turns spectrogram area into compute. Going from 2K to 4K adds a large high-frequency band that sits in noise until late steps, so the waste we skip grows with resolution.
 ```
 
 ### 3/5 `brian-05`
@@ -217,9 +207,9 @@ Re-spacing the vertical frequency axis turns area on the spectrogram into comput
 Clip: `E11_Resolution.mp4`
 
 ```text
-As image resolution rises, more tokens go toward late high frequencies, so staying small early saves even more compute.
+We ran the same prompt at 1K, 2K, and 4K, and the speedup climbs with target resolution.
 
-On the prompt shown here, speedup climbs from 1.4x at 1K to 4.7x at 2K and 6.5x at 4K.
+Staying on a small latent during early denoising avoids far more noisy high-frequency tokens as images get larger. On this walk-through, Spectral Tracing climbs from 1.4x at 1K to 4.7x at 2K and 6.5x at 4K.
 ```
 
 ### 4/5 `master-08`
@@ -227,9 +217,9 @@ On the prompt shown here, speedup climbs from 1.4x at 1K to 4.7x at 2K and 6.5x 
 Clip: `E9_Text4K.mp4`
 
 ```text
-Fine text in 4K images is a tough test for FLUX.2 [klein]. At 4096x4096, full-resolution sampling ruins whole layouts as well as text.
+We tested small text at 4096x4096 on FLUX.2 [klein]. At 4K, full-resolution sampling breaks both layouts and spelling.
 
-Zooming into signs shows the gap. Spectral Tracing keeps scenes intact and gets 45% more signs exactly right than full resolution.
+Zooming into each sign shows the gap: Spectral Tracing keeps scenes intact and hits 45% more exact OCR string matches than full resolution.
 ```
 
 ### 5/5 `brian2-06`
@@ -237,7 +227,7 @@ Zooming into signs shows the gap. Spectral Tracing keeps scenes intact and gets 
 Clip: none
 
 ```text
-Read the full paper or explore more clips on the project page.
+Read the full paper or explore more clips on the project page. See @GordonWetzstein's main thread for 2K, video, and stacking results.
 
 📄 Paper: https://arxiv.org/abs/<id>
 🌐 Project page: https://bchao1.github.io/spectral-tracing/
