@@ -168,6 +168,7 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 <script>
 const CLIPS = {
   M1_Race: "13 s. Full resolution and ours from noise to image on one wall clock: 70.5 s vs 13.2 s (5.3x).",
+  M1G_AdaptiveGrid: "19 s. Four 2K then four 4K images on one shared step clock as token grids; each grid re-tiles at its own steps. Per-image speedups, then 4.73x (2K) and 6.75x (4K) averages, end on the 2x4 mosaic.",
   M1G_Gallery: "22 s. Ours only: opens on all 12 finished images and rewinds, then six 2K images, then six 4K images, each latent on its own schedule.",
   M2_Spectrogram: "21 s. A noisy image becomes its 2D spectrum, the spectrogram fills step by step, the frontier is drawn.",
   M3_Waste: "17 s. Rows relabeled by tokens, then stretched by compute, so height is compute per step. Full resolution spends 83% of its compute on noise.",
