@@ -56,6 +56,11 @@ section.thread { margin-top: 30px; }
 .thread-head h2 { font: 600 19px/1.2 var(--display); margin: 0; }
 .thread-head .acct { font: 13px var(--mono); color: var(--noise); }
 .thread-head .lane { font-size: 13px; color: var(--muted); }
+.xbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.thread-head .xbar { margin-left: auto; }
+.xall { margin: 4px 0 6px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.xall .lbl { font: 600 13px var(--sans); margin-right: 4px; }
+.xmsg { font: 12px var(--mono); color: var(--muted); }
 .post { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
 .post.has-open { border-color: var(--amber); }
 .pt { padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -142,6 +147,7 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
   <p class="how"><strong>How edits work.</strong> Type in a post and it saves by itself. To ask for a change, select words and press <strong>Comment on text</strong>, or pause a clip and press <strong>Comment at 0:07</strong>. Then tell Claude Code “apply the comments”. Claude sends text changes to Gemini 4 Hydrogen and planning questions to Gemini 4 Neon, then writes the new text here. The old text stays under History.</p>
   <div id="notes"></div>
   <div class="filters" id="filters" role="group" aria-label="Show thread"></div>
+  <div class="xall xbar" id="xall"></div>
   <div id="thread-list"></div>
  </section>
  <section class="panel" id="panel-coauthors" hidden>
@@ -500,7 +506,9 @@ function buildRow(p) {
   r.vbtn = h("button", { class: "btn", text: "Comment at 0:00", onclick: () => openComposer(S.posts.get(p.id), "video") });
   r.clipnote = h("input", { class: "clipnote", id: "clipnote-" + p.id, "aria-label": "Clip that still needs to be made", placeholder: "No clip fits? Describe the clip to make" });
   r.clipnote.addEventListener("input", () => { clearTimeout(timers.get("cn" + p.id)); timers.set("cn" + p.id, setTimeout(() => saveField(p.id, { clipNote: r.clipnote.value }), 900)); });
-  const right = h("div", { class: "pv" }, h("div", { class: "row" }, r.sel, r.dup), r.media, h("div", { class: "row" }, r.vbtn), r.cdesc, r.clipnote);
+  r.copyBtn = h("button", { class: "btn", text: "Copy text", onclick: () => copyText((S.posts.get(p.id).text || "").trim(), r.copyBtn) });
+  r.dlBtn = h("button", { class: "btn", text: "Download video", onclick: () => downloadClip(S.posts.get(p.id), r.dlBtn) });
+  const right = h("div", { class: "pv" }, h("div", { class: "row" }, r.sel, r.dup), r.media, h("div", { class: "row" }, r.vbtn, r.copyBtn, r.dlBtn), r.cdesc, r.clipnote);
   if (p.thread === "community") {
     r.upBtn.hidden = true; r.downBtn.hidden = true;
     r.acct = h("input", { class: "meta-in", id: "acct-" + p.id, "aria-label": "Handle", placeholder: "@handle", size: "16" });
@@ -585,6 +593,54 @@ function updateRow(p, uses) {
   const list = postsOf(p.thread); r.upBtn.disabled = list[0] === p; r.downBtn.disabled = list[list.length - 1] === p;
 }
 
+/* ---------- export: copy text, save text, download original clips ---------- */
+function postNo(p) { const list = postsOf(p.thread); return list.indexOf(p) + 1; }
+function clipName(p) { const t = threadsSorted().find(x => x.id === p.thread); const acct = ((t && t.account) || p.thread).replace(/^@/, "");
+  return `${acct}_${p.thread}_${String(postNo(p)).padStart(2, "0")}_${p.clip}.mp4`; }
+function threadText(t) { const ps = postsOf(t.id); return ps.map((p, i) => `[${i + 1}/${ps.length}]${p.clip ? "  (video: " + clipName(p) + ")" : ""}\n${(p.text || "").trim()}`).join("\n\n---\n\n"); }
+function threadMd(t) { const ps = postsOf(t.id);
+  return `# ${t.name} (${t.account || ""})\n\n` + (t.lane ? `Lane: ${t.lane}\n\n` : "") +
+    ps.map((p, i) => `## ${i + 1}/${ps.length}\n\n${(p.text || "").trim()}\n\nVideo: ${p.clip ? clipName(p) : "none"}${p.quotes ? "\nQuotes: " + p.quotes : ""}\n`).join("\n"); }
+function flash(btn, msg) { const old = btn.dataset.label || btn.textContent; btn.dataset.label = old; btn.textContent = msg; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = old; }, 1800); }
+async function copyText(text, btn) {
+  let ok = false;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) {}
+  if (!ok) { const ta = h("textarea", { style: "position:fixed;left:-9999px;top:0" }); ta.value = text; document.body.append(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); }
+  flash(btn, ok ? "Copied" : "Copy blocked: select the text by hand");
+}
+async function saveFile(filename, data, btn) {
+  if (!S.dl) { flash(btn, "Saving needs claude.ai"); return false; }
+  try { await S.dl.save({ filename, data }); return true; }
+  catch (e) { const c = e && e.code; flash(btn, c === "declined" ? "Not saved" : c === "rate_limited" ? "Busy, try again" : "Could not save (" + (c || "error") + ")"); return false; }
+}
+async function downloadClip(p, btn) {
+  if (!p.clip) { flash(btn, "No clip"); return false; }
+  const old = btn.textContent; btn.textContent = "Fetching…";
+  try { const res = await fetch(`clips/${p.clip}.mp4`); if (!res.ok) throw new Error(res.status); const blob = await res.blob(); btn.textContent = old;
+    const ok = await saveFile(clipName(p), blob, btn); if (ok) flash(btn, "Saved"); return ok; }
+  catch (e) { btn.textContent = old; flash(btn, "Clip not found"); return false; }
+}
+async function downloadClips(posts, btn) {
+  const list = posts.filter(p => p.clip); let n = 0;
+  for (const p of list) { btn.textContent = `Saving ${n + 1} of ${list.length}…`; if (!(await downloadClip(p, btn))) break; n++; }
+  btn.textContent = btn.dataset.label || btn.textContent; flash(btn, `${n} of ${list.length} videos saved`);
+}
+function threadBar(t) {
+  const copy = h("button", { class: "btn", text: "Copy thread" }); copy.addEventListener("click", () => copyText(threadText(t), copy));
+  const save = h("button", { class: "btn", text: "Save text (.md)" }); save.addEventListener("click", async () => { if (await saveFile(`${t.id}_thread.md`, threadMd(t), save)) flash(save, "Saved"); });
+  const vids = h("button", { class: "btn primary", text: "Download videos" }); vids.dataset.label = "Download videos"; vids.addEventListener("click", () => downloadClips(postsOf(t.id), vids));
+  return h("div", { class: "xbar" }, copy, save, vids);
+}
+function renderExportAll() {
+  const bar = $("#xall"); if (!bar) return; bar.textContent = "";
+  const ts = threadsSorted();
+  const copy = h("button", { class: "btn", text: "Copy all threads" }); copy.addEventListener("click", () => copyText(ts.map(t => `### ${t.name} (${t.account || ""})\n\n` + threadText(t)).join("\n\n=====\n\n"), copy));
+  const save = h("button", { class: "btn", text: "Save all text (.md)" }); save.addEventListener("click", async () => { if (await saveFile("spectral_tracing_threads.md", ts.map(threadMd).join("\n\n"), save)) flash(save, "Saved"); });
+  const vids = h("button", { class: "btn primary", text: "Download all videos" }); vids.dataset.label = "Download all videos"; vids.addEventListener("click", () => downloadClips(ts.flatMap(t => postsOf(t.id)), vids));
+  bar.append(h("span", { class: "lbl", text: "For posting:" }), copy, save, vids, h("span", { class: "xmsg", text: "Videos are the original 1080p mp4 files. Each one asks you to confirm the save." }));
+}
+
 function render() {
   const key = threadsSorted().map(t => t.id + ":" + postsOf(t.id).map(p => p.id).join(",")).join("|");
   const host = $("#thread-list");
@@ -596,13 +652,13 @@ function render() {
     for (const t of threadsSorted()) {
       const ps = postsOf(t.id); if (!ps.length && !S.posts.size) continue;
       const sec = h("section", { class: "thread", "data-thread": t.id },
-        h("div", { class: "thread-head" }, h("h2", { text: t.name }), h("span", { class: "acct", text: t.account || "" }), h("span", { class: "lane", text: t.lane ? "Lane: " + t.lane : "" })));
+        h("div", { class: "thread-head" }, h("h2", { text: t.name }), h("span", { class: "acct", text: t.account || "" }), h("span", { class: "lane", text: t.lane ? "Lane: " + t.lane : "" }), threadBar(t)));
       for (const p of ps) { const r = S.rows.get(p.id) || buildRow(p); sec.append(r.el); }
       sec.append(h("button", { class: "btn addpost", text: "Add a post to this thread", onclick: () => addPost(t.id) }));
       host.append(sec);
     }
     for (const id of [...S.rows.keys()]) if (!S.posts.has(id)) S.rows.delete(id);
-    renderFilters(); applyFilter();
+    renderFilters(); applyFilter(); renderExportAll();
   }
   const ckey = postsOf("community").map(p => p.id).join(",");
   const chost = $("#community");
@@ -638,8 +694,8 @@ renderFilters(); render();
 (async () => {
   const claude = window.claude;
   if (!claude || !claude.use) { S.loaded = true; S.structureKey = ""; render(); setStatus("Open this page on claude.ai to load and save the threads."); return; }
-  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
-  S.db = db; S.user = user;
+  const [db, user, dl] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("downloads")]);
+  S.db = db; S.user = user; S.dl = dl;
   if (!db) { S.loaded = true; S.structureKey = ""; render(); setStatus("The shared store is not available in this view. Sign in on claude.ai to edit."); return; }
   try { S.myId = user ? await user.id() : null; } catch (e) {}
   const timer = setTimeout(() => setStatus("The shared store is not answering yet. What you see may be out of date."), 10000);
