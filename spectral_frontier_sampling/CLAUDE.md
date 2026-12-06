@@ -22,3 +22,5 @@ animation is `storyboard.md`; the current script is named at its top (v6 on 2026
 - Versioning: a new fix round makes a new `animation_sfs_vN.py` (never overwrite) and updates `storyboard.md`.
 - Scratch files stay in `scratch/`.
 - X launch clips (thread M, 2026-11-13): `social/x_clips_v6.py` (v6 2026-11-19), finals in `social/clips/`, ground truth `social/clips_storyboard.md`.
+- Fun teasers (2026-12-06): 10 styles (DJ, sonar, weather, CSI, platformer, ink, dolls, speed climb, orchestra, CRT TV), no manim,
+  in `fun_teasers/` (ground truth `fun_teasers/storyboard.md`, shared data in `fun_teasers/common.py`). Clip names F1..F10 in the editor.

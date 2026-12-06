@@ -1,7 +1,7 @@
 # Thread editor for the Spectral Tracing X launch
 
 The editor is a claude.ai artifact page: https://claude.ai/artifact/2sqnkUM7CyPiYDb4XyCdqR (private to Brian).
-The page has three tabs. Threads: each post's text beside its clip, with comments on the text or on a clip at a timestamp. Co-author posts: other people add their own posts that quote a post of the two threads (posts with `thread: "community"`, plus `account` and `quotes`). Clip library: all 19 clips, unused and used, with "Put in post". A post can also hold `clipNote`, a spec for a clip that still needs to be made.
+The page has three tabs. Threads: each post's text beside its clip, with comments on the text or on a clip at a timestamp. Co-author posts: other people add their own posts that quote a post of the two threads (posts with `thread: "community"`, plus `account` and `quotes`). Clip library: all 20 clips, unused and used, with "Put in post". A post can also hold `clipNote`, a spec for a clip that still needs to be made.
 
 ## Who writes the text
 
@@ -42,3 +42,9 @@ Both models run through `~/.local/bin/agy-paid` (the Antigravity CLI on the Gemi
 4. Send `writes.json` as one ArtifactData `batch`. The page shows the new text at once, keeps the old text under History, and marks each comment done with Hydrogen's note.
 
 For a planning question, write the question to a file and run `python3 gemini.py plan --state <dir> --task <file> --out note.md`. Then save the answer as a `notes` document.
+
+## Size limit
+
+One version of the page holds at most 256 MiB of files, and one file at most 15 MB. On 2026-12-06 the 49 clips use about
+257 MB. The fun teasers F1 to F10 (from `../../fun_teasers/`) are partly re-encoded at 3.5 Mb/s to fit. Before adding
+more clips, re-encode large ones or remove clips Brian no longer needs (ask first).
