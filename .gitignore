@@ -51,3 +51,9 @@ stereo_lf_synthesis/scratch/lf-flow/
 *.out
 # Spectral Tracing data bundle (unpacked from S3, see spectral_frontier_sampling/README.md)
 spectral_frontier_sampling/external/
+# Spectral Tracing X-clip caches (rebuilt by the scripts that write them)
+spectral_frontier_sampling/social/data/c4v2/
+spectral_frontier_sampling/social/data/c4v3/
+spectral_frontier_sampling/social/data/hero/
+spectral_frontier_sampling/social/data/res_x0/
+spectral_frontier_sampling/social/data/e15/
