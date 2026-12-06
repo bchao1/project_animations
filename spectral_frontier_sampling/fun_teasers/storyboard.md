@@ -57,4 +57,11 @@ Open review points (Claude, before Brian's feedback): orchestra poster frame is 
 snow on both sets for the first ~9 s (real x_t); ink scroll is small from 3 to 7 s (drawn to scale); CSI terminal text
 is small for a phone.
 
-Versions: v1 (2026-12-06) first build of all ten.
+## Vague teaser post (Brian, 2026-12-06)
+
+For a teaser post on the day before the launch, Brian picked the dolls and asked for a new cut with no text, no method
+name, no 2x comparison and no numbers: cute, mysterious, elevated 3D, keep the row of dolls and the tune. This is
+`matryoshka/v2_3d/` (Blender Cycles, 18 s). Details and commands: `matryoshka/CLAUDE.md`. Master:
+`matryoshka/media/final/ST_matryoshka_v2_3d_1080p60.mp4`.
+
+Versions: v1 (2026-12-06) first build of all ten. Dolls v2 3D (2026-12-06) for the vague post.

@@ -16,3 +16,24 @@ Render (env `export PATH=/home/bchao/miniforge3/envs/anim/bin:$PATH`):
   tokens(2·frontier). The step clock is slow over steps 25 to 48, where the two schedules differ.
 - Numbers: compute 12% vs 35% of full res (`compute_frac`, FLOP model); 7.7× faster, 9.2 s vs 70.7 s (measured,
   `PROMPTS[35]`).
+
+## v2 3D (2026-12-06): `v2_3d/`, for the vague teaser post
+
+Brian's brief: no text and no method name, no 2x comparison, no numbers. Only a cute, mysterious 3D nesting doll that
+grows. Keep the row of dolls (the "ladder") and the plucked folk tune. 18 s, 1920 x 1080, 60 fps.
+
+- Story (`v2_3d/timeline.py`): A (0 to 6 s) the small doll floats in a dark warm space, its belly picture comes out of
+  noise (real x0-hat, steps 0 to 37). B (6 to 11 s) 11 growths, one per beat at 120 bpm: halves of the next doll fly in
+  and screw shut around it. The sizes are the real schedule `OURS[35]` (64, 66, 68, ... 256). C (11 to 13.2 s) the big
+  doll twirls, its belly turns into the final picture, it winks. D (13.2 to 18 s) it lands on a glossy floor, opens, and
+  the 11 inner dolls pop out into a row, smallest on the left. All hop on the last strum, fade out.
+- Textures: `python v2_3d/make_textures.py` (env anim, about 7 s, writes `v2_3d/data/tex/` and `data/plan.json`).
+- Scene: `v2_3d/scene_v2.py` (Blender 4.5 via pip `bpy`, venv `~/bulk/envs/bpy45`; needs
+  `LD_LIBRARY_PATH=/home/bchao/bulk/envs/bpylibs/lib`). Stills on the launcher CPU:
+  `... python scene_v2.py --mode preview --times 3,12.9 --out scratch/x`. Low-res motion check:
+  `--frames 0:1080 --stride 2 --res 480x270 --samples 12` (about 8 min with 4 processes, `BTHREADS=36`).
+- Final: a 4-GPU batch job running `bash v2_3d/render_job.sh` (job name dolls-v2). One
+  Cycles OptiX process per GPU, resumable, frames in `v2_3d/media/frames_v2/`. Then `bash v2_3d/encode_v2.sh` writes
+  `media/final/ST_matryoshka_v2_3d_1080p60.mp4` (sound from `v2_3d/audio_v2.py`, vignette, fade).
+- The camera follows each growth with a 0.45 s lag, so each new doll looks bigger for a moment. Dust stays fixed in
+  the world, so the growth reads against it.
