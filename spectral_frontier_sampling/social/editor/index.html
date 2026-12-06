@@ -84,7 +84,7 @@ textarea.text:focus, textarea.cbody:focus, select:focus-visible, button:focus-vi
 details.sub > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 details.sub pre { white-space: pre-wrap; font: 13px/1.5 var(--sans); background: var(--bg); padding: 8px 10px; border-radius: 7px; margin: 6px 0 0; }
 .ver { border-top: 1px dashed var(--line); padding: 6px 0; }
-.ver .vm { font: 11.5px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ver .vm, .past .vm { font: 11.5px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .comments { display: flex; flex-direction: column; gap: 6px; }
 .cm { border-left: 3px solid var(--amber); background: var(--amber-soft); border-radius: 0 7px 7px 0; padding: 7px 10px; font-size: 13.5px; }
 .cm.done { border-left-color: var(--ok); background: var(--ok-soft); }
@@ -126,8 +126,27 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .use { font: 11.5px var(--mono); color: var(--noise); background: var(--noise-soft); border: 0; border-radius: 5px; padding: 3px 7px; cursor: pointer; }
 .free { font: 11.5px var(--mono); color: var(--ok); background: var(--ok-soft); border-radius: 5px; padding: 3px 7px; }
 .libgroup { font: 600 16px var(--display); margin: 22px 0 10px; }
+.post.has-prop { border-color: var(--noise); }
+.prop { grid-column: 1 / -1; padding: 12px 16px 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--noise-soft) 55%, var(--panel)); display: flex; flex-direction: column; gap: 10px; }
+.prop + .prop { border-top: 1px dashed var(--noise); }
+.prop-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 12px var(--mono); color: var(--muted); }
+.prop-head .ptag { font: 600 12px var(--sans); color: var(--noise); background: var(--panel); border: 1px solid var(--noise); padding: 2px 8px; border-radius: 999px; }
+.prop-note { font-size: 13.5px; color: var(--ink); }
+.prop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.prop-col { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.prop-col .lbl { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: flex; gap: 8px; align-items: baseline; }
+.prop-col .lbl .count { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.prop-col.after .lbl { color: var(--noise); }
+.prop-text { white-space: pre-wrap; overflow-wrap: anywhere; font: 14.5px/1.55 var(--sans); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; flex: 1; }
+.prop-col.after .prop-text { border-color: var(--noise); }
+.prop-text del { background: var(--signal-soft); color: var(--signal); text-decoration: line-through; text-decoration-thickness: 1px; border-radius: 3px; }
+.prop-text ins { background: var(--ok-soft); color: var(--ok); text-decoration: none; border-radius: 3px; }
+.prop-warn { font: 12px var(--mono); color: var(--amber); }
+.past { border-top: 1px dashed var(--line); padding: 6px 0; }
+.status .tlink { margin-left: 4px; }
 @media (max-width: 860px) {
   .post { grid-template-columns: minmax(0, 1fr); }
+  .prop-grid { grid-template-columns: minmax(0, 1fr); }
   .pv { border-left: 0; border-top: 1px solid var(--line); }
   .status { margin-left: 0; width: 100%; }
 }
@@ -144,7 +163,7 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 
 <main class="wrap">
  <section class="panel" id="panel-threads">
-  <p class="how"><strong>How edits work.</strong> Type in a post and it saves by itself. To ask for a change, select words and press <strong>Comment on text</strong>, or pause a clip and press <strong>Comment at 0:07</strong>. Then tell Claude Code “apply the comments”. Claude sends text changes to Gemini 4 Hydrogen and planning questions to Gemini 4 Neon, then writes the new text here. The old text stays under History.</p>
+  <p class="how"><strong>How edits work.</strong> Type in a post and it saves by itself. To ask for a change, select words and press <strong>Comment on text</strong>, or pause a clip and press <strong>Comment at 0:07</strong>. Then tell Claude Code “apply the comments”. Claude sends text changes to Gemini 4 Hydrogen and planning questions to Gemini 4 Neon. <strong>Gemini never overwrites a post.</strong> Each new text comes in as a proposal above its post: the current text on the left, the proposed text on the right, with removed words in red and added words in green. Press <strong>Use proposed</strong> or <strong>Keep current</strong>. The old text stays under History.</p>
   <div id="notes"></div>
   <div class="filters" id="filters" role="group" aria-label="Show thread"></div>
   <div class="xall xbar" id="xall"></div>
@@ -224,7 +243,7 @@ const THREAD_FALLBACK = [
 const TABS = [{ id: "threads", name: "Threads" }, { id: "coauthors", name: "Co-author posts" }, { id: "clips", name: "Clip library" }];
 const AGENTS = { claude: "Claude Code", "gemini-hydrogen": "Gemini 4 Hydrogen", "gemini-neon": "Gemini 4 Neon" };
 
-const S = { db: null, user: null, myId: null, canWrite: true, threads: [], posts: new Map(), comments: [], versions: [], notes: [],
+const S = { db: null, user: null, myId: null, canWrite: true, threads: [], posts: new Map(), comments: [], versions: [], notes: [], proposals: [],
   filter: "all", rows: new Map(), structureKey: "", loaded: false, names: {} };
 try { S.filter = localStorage.getItem("st-editor-filter") || "all"; } catch (e) {}
 
@@ -277,6 +296,9 @@ function refreshStatus() {
   const open = S.comments.filter(c => (c.status || "open") === "open").length;
   const st = $("#status"); st.textContent = "";
   st.append(h("b", { text: String(S.posts.size) }), " posts · ", h("b", { text: String(open) }), ` open comment${open === 1 ? "" : "s"}`);
+  const props = openProposals(); 
+  if (props.length) st.append(" · ", h("b", { text: String(props.length) }), ` proposal${props.length === 1 ? "" : "s"} to pick`,
+    h("button", { class: "tlink", text: "next", onclick: nextProposal }));
 }
 
 function threadsSorted() { const t = (S.threads.length ? S.threads : THREAD_FALLBACK).filter(x => x.id !== "community"); return [...t].sort((a, b) => (a.order || 0) - (b.order || 0)); }
@@ -339,6 +361,97 @@ async function restore(p, v) {
   const r = S.rows.get(p.id); if (!r) return;
   await addVersion(p, r.ta.value, S.myId || "viewer", "before restore");
   r.ta.value = v.text; autosize(r.ta); updateCount(p.id); await saveText(p.id);
+}
+/* ---------- proposals: Gemini's new text waits beside the current text until someone picks ---------- */
+function openProposals(pid) {
+  return S.proposals.filter(x => (x.status || "open") === "open" && S.posts.has(x.post) && (!pid || x.post === pid))
+    .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+}
+function nextProposal() {
+  const order = [...threadsSorted().flatMap(t => postsOf(t.id)), ...postsOf("community")];
+  const p = order.find(q => openProposals(q.id).length); if (p) jumpTo(p);
+}
+/* word diff (LCS over words and spaces); returns [beforeHTML, afterHTML], input escaped */
+function wordDiff(a, b) {
+  const A = String(a).split(/(\s+)/).filter(x => x !== ""), B = String(b).split(/(\s+)/).filter(x => x !== "");
+  const n = A.length, m = B.length;
+  if (n * m > 400000) return [esc(a), esc(b)];
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, x = "", y = "";
+  const del = t => /^\s+$/.test(t) ? esc(t) : `<del>${esc(t)}</del>`, ins = t => /^\s+$/.test(t) ? esc(t) : `<ins>${esc(t)}</ins>`;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { x += esc(A[i]); y += esc(B[j]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) x += del(A[i++]); else y += ins(B[j++]);
+  }
+  while (i < n) x += del(A[i++]); while (j < m) y += ins(B[j++]);
+  return [x.replace(/<\/del>(\s*)<del>/g, "$1"), y.replace(/<\/ins>(\s*)<ins>/g, "$1")];
+}
+async function decideProposal(p, pr, use, btn, thenEdit) {
+  if (!S.db) return;
+  const r = S.rows.get(p.id); const now = new Date().toISOString(); const me = S.myId || "viewer";
+  if (btn) btn.disabled = true;
+  try {
+    if (use) {
+      clearTimeout(timers.get(p.id));
+      const cur = r ? r.ta.value : (p.text || "");
+      await addVersion(p, cur, p.updatedBy || me, "before using a proposal");
+      await S.db.doc("posts/" + p.id).update({ text: pr.text, updatedAt: now, updatedBy: pr.by || "gemini-hydrogen" });
+      if (r) { r.ta.value = pr.text; r.lastSaved = pr.text; r.dirty = false; r.save.textContent = "saved"; r.save.className = "save"; autosize(r.ta); updateCount(p.id); }
+    }
+    await S.db.doc("proposals/" + pr.id).update({ status: use ? "accepted" : "rejected", decidedBy: me, decidedAt: now });
+    if (use) for (const o of openProposals(p.id)) if (o.id !== pr.id) await S.db.doc("proposals/" + o.id).update({ status: "rejected", decidedBy: me, decidedAt: now, decidedNote: "another proposal was used" });
+    for (const cid of pr.comments || []) {
+      const c = S.comments.find(x => x.id === cid); if (!c || c.status !== "proposed") continue;
+      await S.db.doc("comments/" + cid).update(use ? { status: "done" } : { status: "open", reply: (c.reply ? c.reply + " " : "") + "(Proposal not used.)" });
+    }
+    if (use && thenEdit && r) { r.ta.focus(); r.ta.setSelectionRange(r.ta.value.length, r.ta.value.length); }
+  } catch (e) { if (btn) { btn.disabled = false; flash(btn, "Not saved (" + (e && e.code || "error") + ")"); } }
+}
+async function reopenProposal(pr) { try { await S.db.doc("proposals/" + pr.id).update({ status: "open", decidedNote: "" }); } catch (e) {} }
+function renderProposals(p, r) {
+  const ps = openProposals(p.id);
+  const sig = ps.map(x => x.id + ":" + x.text).join("~") + "#" + (p.text || "") + "#" + Object.keys(S.names).length;
+  r.el.classList.toggle("has-prop", ps.length > 0);
+  if (r.propSig === sig) return; r.propSig = sig;
+  for (const el of r.props || []) el.remove(); r.props = [];
+  ps.forEach((pr, k) => {
+    const [bh, ah] = wordDiff(p.text || "", pr.text || "");
+    const before = h("pre", { class: "prop-text" }); before.innerHTML = bh;
+    const after = h("pre", { class: "prop-text" }); after.innerHTML = ah;
+    const use = h("button", { class: "btn primary", text: "Use proposed" });
+    const edit = h("button", { class: "btn", text: "Use, then edit" });
+    const keep = h("button", { class: "btn", text: "Keep current" });
+    use.addEventListener("click", () => decideProposal(S.posts.get(p.id), pr, true, use, false));
+    edit.addEventListener("click", () => decideProposal(S.posts.get(p.id), pr, true, edit, true));
+    keep.addEventListener("click", () => decideProposal(S.posts.get(p.id), pr, false, keep, false));
+    const nb = xlen(p.text || ""), na = xlen(pr.text || "");
+    const head = h("div", { class: "prop-head" }, h("span", { class: "ptag", text: ps.length > 1 ? `Proposal ${k + 1} of ${ps.length}` : "Proposed edit" }),
+      h("span", { text: `${who(pr.by)}${pr.at ? " · " + fmtWhen(pr.at) : ""}${pr.label ? " · " + pr.label : ""}` }));
+    const box = h("div", { class: "prop", role: "group", "aria-label": "Proposed edit for " + labelOf(p) }, head);
+    if (pr.note) box.append(h("div", { class: "prop-note", text: pr.note }));
+    if (pr.before != null && pr.before !== (p.text || "")) box.append(h("div", { class: "prop-warn", text: "The post changed after this proposal was made. Left shows the text now." }));
+    box.append(h("div", { class: "prop-grid" },
+      h("div", { class: "prop-col" }, h("div", { class: "lbl" }, document.createTextNode("Current"), h("span", { class: nb > 280 ? "count long" : "count", text: nb + " chars" })), before),
+      h("div", { class: "prop-col after" }, h("div", { class: "lbl" }, document.createTextNode("Proposed"), h("span", { class: na > 280 ? "count long" : "count", text: na + " chars" })), after)),
+      h("div", { class: "row" }, use, edit, keep));
+    r.el.insertBefore(box, r.el.firstChild); r.props.push(box);
+  });
+  // keep the proposals in order 1..n at the top
+  for (let k = r.props.length - 1; k >= 0; k--) r.el.insertBefore(r.props[k], r.el.firstChild);
+}
+function renderPastProposals(p, r) {
+  const ps = S.proposals.filter(x => x.post === p.id && (x.status || "open") !== "open").sort((a, b) => String(b.decidedAt || b.at || "").localeCompare(String(a.decidedAt || a.at || "")));
+  const sig = ps.map(x => x.id + ":" + x.status).join(",") + "#" + Object.keys(S.names).length;
+  if (r.pastSig === sig) return; r.pastSig = sig;
+  const wasOpen = r.pastBox.open; r.pastBox.textContent = ""; r.pastBox.hidden = !ps.length;
+  if (!ps.length) return;
+  r.pastBox.append(h("summary", { text: `Past proposals (${ps.length})` }));
+  for (const x of ps) r.pastBox.append(h("div", { class: "past" },
+    h("div", { class: "vm" }, h("span", { text: `${x.status === "accepted" ? "used" : "not used"} · ${who(x.by)} · ${fmtWhen(x.at)}${x.decidedNote ? " · " + x.decidedNote : ""}` }),
+      h("button", { class: "btn ghost", text: "Show again", onclick: () => reopenProposal(x) })),
+    h("pre", { text: x.text || "" })));
+  r.pastBox.open = wasOpen;
 }
 async function snapshotVersion(p) { const r = S.rows.get(p.id); if (r) { await addVersion(p, r.ta.value, S.myId || "viewer", "saved by hand"); } }
 
@@ -490,6 +603,7 @@ function buildRow(p) {
   r.remote = h("div", { class: "row", hidden: true });
   r.refBox = h("details", { class: "sub" });
   r.verBox = h("details", { class: "sub" });
+  r.pastBox = h("details", { class: "sub", hidden: true });
   r.comments = h("div", { class: "comments" });
   r.ctarget = h("div", { class: "ctarget" });
   r.cbody = h("textarea", { class: "cbody", id: "cbody-" + p.id, "aria-label": "Comment", placeholder: "What should change? (Ctrl+Enter saves)" });
@@ -506,7 +620,7 @@ function buildRow(p) {
       h("button", { class: "btn", text: "Comment on text", onclick: () => openComposer(S.posts.get(p.id), "text") }),
       h("button", { class: "btn", text: "Save version", title: "Keep the current text in History", onclick: () => snapshotVersion(S.posts.get(p.id)) }),
       h("span", { style: "margin-left:auto" }), r.upBtn, r.downBtn, del),
-    r.composer, r.comments, r.refBox, r.verBox);
+    r.composer, r.comments, r.refBox, r.verBox, r.pastBox);
   r.sel = h("select", { class: "clip", id: "clip-" + p.id, "aria-label": "Clip for this post" });
   r.sel.append(h("option", { value: "", text: "No clip" }));
   for (const k of Object.keys(CLIPS)) r.sel.append(h("option", { value: k, text: k }));
@@ -580,7 +694,7 @@ function updateRow(p, uses) {
     else meta.append(h("span", { text: "text" }));
     meta.append(h("span", { text: `${who(c.by)} · ${fmtWhen(c.at)} · ${st}` }));
     const actions = h("span", { style: "margin-left:auto; display:flex; gap:4px" });
-    if (st === "open") actions.append(h("button", { class: "btn ghost", text: "Resolve", onclick: () => setCommentStatus(c, "done") }), h("button", { class: "btn ghost", text: "Dismiss", onclick: () => setCommentStatus(c, "dismissed") }));
+    if (st === "open" || st === "proposed") actions.append(h("button", { class: "btn ghost", text: "Resolve", onclick: () => setCommentStatus(c, "done") }), h("button", { class: "btn ghost", text: "Dismiss", onclick: () => setCommentStatus(c, "dismissed") }));
     else actions.append(h("button", { class: "btn ghost", text: "Reopen", onclick: () => setCommentStatus(c, "open") }));
     actions.append(h("button", { class: "btn ghost", text: "Delete", onclick: () => deleteComment(c) }));
     meta.append(actions);
@@ -591,6 +705,7 @@ function updateRow(p, uses) {
     r.comments.append(box);
   }
   r.el.classList.toggle("has-open", cs.some(c => (c.status || "open") === "open"));
+  renderProposals(p, r); renderPastProposals(p, r);
   // history
   const vs = S.versions.filter(v => v.post === p.id).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const wasOpen = r.verBox.open; r.verBox.textContent = ""; r.verBox.hidden = !vs.length;
@@ -692,7 +807,7 @@ function queueRender() { if (renderQueued) return; renderQueued = true; requestA
 
 async function resolveNames() {
   if (!S.user || !S.user.profiles) return;
-  const ids = new Set(); for (const c of S.comments) if (c.by && !AGENTS[c.by]) ids.add(c.by); for (const v of S.versions) if (v.by && !AGENTS[v.by]) ids.add(v.by);
+  const ids = new Set(); for (const c of S.comments) if (c.by && !AGENTS[c.by]) ids.add(c.by); for (const v of S.versions) if (v.by && !AGENTS[v.by]) ids.add(v.by); for (const x of S.proposals) if (x.by && !AGENTS[x.by]) ids.add(x.by);
   const need = [...ids].filter(id => !(id in S.names)); if (!need.length) return;
   try { const ps = await S.user.profiles(need); let changed = false; for (const id of need) { const n = ps && ps[id] && ps[id].name; S.names[id] = n || ""; if (n) changed = true; } if (changed) { S.structureKey = S.structureKey; for (const p of S.posts.values()) updateRow(p, clipUses()); } } catch (e) {}
 }
@@ -719,6 +834,7 @@ renderFilters(); render();
   sub("posts", rows => { S.posts = new Map(rows.map(p => [p.id, p])); });
   sub("comments", rows => { S.comments = rows; });
   sub("versions", rows => { S.versions = rows; });
+  sub("proposals", rows => { S.proposals = rows; });
   sub("notes", rows => { S.notes = rows; renderNotes(); });
 })();
 </script>

@@ -15,14 +15,17 @@ Usage (state = state.json, or the folder that ArtifactData list wrote with out_d
 Thread first, clips second (Brian, 2026-12-05): every task sees the rendered clips as good options to use, but the
 story leads. Where no clip shows a post's point, Gemini proposes a new clip spec (stored in the post's clipNote).
 `match` re-pairs every post with the best clip. --no-clips hides the clip list for a pure text pass.
-  python3 gemini.py writes --state DB_DIR --edits edits.json --out writes.json   # batch for ArtifactData
+  python3 gemini.py writes --state DB_DIR --edits edits.json --out writes.json   # proposals batch for ArtifactData
 
 Loop for "apply the comments":
   1. ArtifactData list posts, comments, threads with out_dir=DB_DIR
   2. gemini.py edit -> edits.json (Hydrogen)
-  3. gemini.py writes -> writes.json, then ArtifactData batch with those writes
-     (post text update pinned to its version, old text saved to versions, comments marked done with a reply).
-     Pass --versions posts/brian-04=3,comments/abc=1 with the versions the list result printed.
+  3. gemini.py writes -> writes.json, then ArtifactData batch with those writes.
+     Writes never touch post text (Brian, 2026-12-06): each edit becomes a doc in `proposals`
+     {post, before, text, by, note, label, comments, status: open, at}. The page shows Current | Proposed side by side
+     and Brian picks: "Use proposed" saves the old text to versions and updates the post, "Keep current" rejects it.
+     Comments an edit handles get status "proposed" with Hydrogen's note (done on use, open again on reject).
+     Pass --versions comments/abc=1 with the versions the list result printed.
 
 state.json = {"threads": [...], "posts": [...], "comments": [...]} as stored by the editor page.
 Prompts and answers go to editor/runs/ (git-ignored: they hold unpublished paper text).
@@ -138,6 +141,8 @@ def main():
     ap.add_argument("--edits")
     ap.add_argument("--versions", default="", help="writes: col/id=version,... from the ArtifactData list result "
                     "(out_dir files do not carry the version)")
+    ap.add_argument("--label", default="", help="writes: short tag shown on each proposal, e.g. 'x-thread skill rewrite'")
+    ap.add_argument("--by", default="gemini-hydrogen", help="writes: author id shown on each proposal")
     ap.add_argument("--state", required=True)
     ap.add_argument("--task", help="plan: file or text with the question")
     ap.add_argument("--out")
@@ -148,7 +153,7 @@ def main():
         for col in ("posts", "comments"):
             for d in state[col]:
                 if f"{col}/{d['id']}" in vers: d["_version"] = int(vers[f"{col}/{d['id']}"])
-        return make_writes(state, json.loads(Path(a.edits).read_text()), a.out or "writes.json")
+        return make_writes(state, json.loads(Path(a.edits).read_text()), a.out or "writes.json", a.label, a.by)
     ctx = (f"You are helping write an X (Twitter) launch for the research paper 'Spectral Tracing' "
            f"(CVPR 2027 submission). Do not edit any files. Answer in the chat only.\n\n{STYLE}\n\n{FACTS}\n\n"
            f"PAPER TEXT (abstract and introduction):\n{paper_text()}\n\n"
@@ -196,8 +201,8 @@ def main():
         print(f"wrote {a.out or 'edits.json'}", file=sys.stderr)
 
 
-def make_writes(state, edits, out):
-    """Turn Hydrogen's edits into one ArtifactData batch (files next to `out`)."""
+def make_writes(state, edits, out, label="", by="gemini-hydrogen"):
+    """Turn Hydrogen's edits into one ArtifactData batch of proposals (files next to `out`). Post text is never written."""
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     posts = {p["id"]: p for p in state["posts"]}; coms = {c["id"]: c for c in state["comments"]}
     d = Path(out).resolve().parent / (Path(out).stem + "_docs"); d.mkdir(exist_ok=True)
@@ -208,26 +213,25 @@ def make_writes(state, edits, out):
         w = {"op": op, "collection": col, "doc_id": doc, "file_path": str(f)}
         if ver: w["if_version"] = ver
         writes.append(w)
+    stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     for e in edits.get("edits", []):
         p = posts.get(e["post"])
-        if not p or not e.get("text") or e["text"] == p.get("text"):
+        if not p or not e.get("text") or e["text"].strip() == (p.get("text") or "").strip():
             continue
-        stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S%f")
-        put("set", "versions", f"v{stamp}-{k}", {"post": p["id"], "text": p.get("text", ""), "by": p.get("updatedBy", "viewer"),
-                                                "note": "before Gemini 4 Hydrogen edit", "at": now})
-        put("update", "posts", p["id"], {"text": e["text"], "updatedAt": now, "updatedBy": "gemini-hydrogen"}, p.get("_version"))
-        for cid in e.get("comments", []):
-            c = coms.get(cid)
-            if c:
-                put("update", "comments", cid, {"status": "done", "reply": e.get("note", "Edited."), "replyBy": "gemini-hydrogen"},
-                    c.get("_version")); coms.pop(cid)
+        handled = [cid for cid in e.get("comments", []) if cid in coms]
+        put("set", "proposals", f"p{stamp}-{p['id']}", {"post": p["id"], "before": p.get("text", ""), "text": e["text"],
+            "by": by, "note": e.get("note", ""), "label": label, "comments": handled, "status": "open", "at": now})
+        for cid in handled:
+            c = coms.pop(cid)
+            put("update", "comments", cid, {"status": "proposed", "reply": "Proposal ready: " + e.get("note", "see the proposal above the post."),
+                "replyBy": by}, c.get("_version"))
     for n in edits.get("clip_notes", []):
         c = coms.get(n.get("comment"))
         if c:
-            put("update", "comments", c["id"], {"reply": "Clip change needed: " + n.get("note", ""), "replyBy": "gemini-hydrogen"},
+            put("update", "comments", c["id"], {"reply": "Clip change needed: " + n.get("note", ""), "replyBy": by},
                 c.get("_version")); coms.pop(c["id"])
     Path(out).write_text(json.dumps(writes, indent=1))
-    print(f"wrote {out}: {len(writes)} writes", file=sys.stderr)
+    print(f"wrote {out}: {len(writes)} writes ({sum(w['collection'] == 'proposals' for w in writes)} proposals)", file=sys.stderr)
 
 
 if __name__ == "__main__":
