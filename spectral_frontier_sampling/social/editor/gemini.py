@@ -63,7 +63,7 @@ FACTS = """FACTS outside the paper text (from research notes; usable as written)
 - Video: 1.46x on Wan2.2-TI2V-5B (bidirectional), 1.42x on Self-Forcing (autoregressive), comparable video quality.
 - M1_Race clip: climber prompt, full resolution 70.5 s vs ours 13.2 s (5.3x) on one wall clock.
 - SPEED = Spectral Progressive Diffusion (Xiao, Chao, Yariv, Wetzstein, arXiv 2605.18736), Brian's earlier paper.
-  Its venue is not confirmed in our sources: keep Brian's "(NeurIPS 2026)" but flag it."""
+  Its venue is confirmed by Brian (2026-12-06): NeurIPS 2026."""
 
 
 def paper_text():
