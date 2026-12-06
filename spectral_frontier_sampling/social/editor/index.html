@@ -168,7 +168,8 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 <script>
 const CLIPS = {
   M1_Race: "13 s. Full resolution and ours from noise to image on one wall clock: 70.5 s vs 13.2 s (5.3x).",
-  M1G_AdaptiveGrid: "19 s. Four 2K then four 4K images on one shared step clock as token grids; each grid re-tiles at its own steps. Per-image speedups, then 4.73x (2K) and 6.75x (4K) averages, end on the 2x4 mosaic.",
+  M1G_AdaptiveGrid: "19.3 s. v2: four 2K then four 4K images as token grids over the real noisy x_t, drawn to scale in dashed full-size frames (start at 1/4 side at 2K, 1/8 at 4K), one shared step clock; each grid re-tiles at its own steps; real final images, per-image speedups, 4.73x (2K) and 6.75x (4K) averages, end on the 2x4 mosaic.",
+  M1G_AdaptiveGrid_v1: "19 s. v1 for comparison: same 8 images and numbers, but full-size grids colored by x0-hat (the predicted clean image), so content shows early.",
   M2_Spectrogram: "21 s. A noisy image becomes its 2D spectrum, the spectrogram fills step by step, the frontier is drawn.",
   M3_Waste: "17 s. Rows relabeled by tokens, then stretched by compute, so height is compute per step. Full resolution spends 83% of its compute on noise.",
   M4_Trace: "19.5 s. The climber's token grid over the real noisy latent x_t, drawn to scale (grows from 1/4 of the frame) beside the keep-or-grow test and the traced spectrogram; each grow verdict resamples the grid evenly; ends on the real final image.",
