@@ -191,7 +191,10 @@ class Arm:
 
 # ================================================================== M1 race
 class M1_Race(Scene):
-    """Full res (left) vs ours (right) on one wall clock. Ours is drawn to scale: its latent grows inside the full frame."""
+    """Full res (left) vs ours (right) on one wall clock. Ours is drawn to scale: its latent grows inside the full frame.
+
+    v6c (Brian, 2026-12-06, review at 1.5 s): the right label is "Spectral Tracing", without "(ours)".
+    """
     SLOW, FAST = 2.5, 15.0
 
     def construct(self):
@@ -216,7 +219,7 @@ class M1_Race(Scene):
         imf, uf = panel(full, XL, False)
         imo, uo = panel(ours, XR, True)
         la = tx("full resolution", 28).move_to([XL, Y + S / 2 + 0.35, 0])
-        lb = tx("Spectral Tracing (ours)", 28, OURS).move_to([XR, Y + S / 2 + 0.35, 0])
+        lb = tx("Spectral Tracing", 28, OURS).move_to([XR, Y + S / 2 + 0.35, 0])     # v6c: no "(ours)"
 
         def count(arm, x):
             def f():
@@ -512,7 +515,16 @@ def waste(ceil, front):
 class M3_Waste(Scene):
     """Nyquist: a latent of side n holds frequencies up to n/2, so the height of the spectrogram is a token count and,
     re-spaced, compute per step. Then each method's latent size per step over the same spectrogram, the compute it
-    spends above the frontier hatched."""
+    spends above the frontier hatched.
+
+    v6c (Brian, 2026-12-06, review at 5.4 s: "the transition from freq to resolution is weird, not clear what is
+    happening, with the yellow line moving up and down"). The yellow line now only rises once (the Nyquist sweep) and
+    then stays at the top (256², full resolution) through the change of axis. The change is two steps, one at a time,
+    each with a short caption on the right: (1) the rows keep their place and get token labels (frequency f needs f²
+    tokens); (2) the rows stretch so that height is compute per step (the yellow line does not move, only the ticks and
+    the image). Then the yellow line becomes the full-resolution line. v6 dropped the line to 32 during the stretch and
+    swept it back up to 128, with the tick labels switching halfway.
+    """
 
     def construct(self):
         sp = Spec(RUN, [-1.75, 0.15, 0], 7.4, 4.9, c=0.0)
@@ -520,22 +532,22 @@ class M3_Waste(Scene):
         th = ValueTracker(0.0)
         frame = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
 
-        def yticks():
+        def yticks(tok, title):
+            """tick marks at frequencies 32, 64, 128 on the current row spacing; labels are frequencies or tokens (f² tokens)."""
             c = th.get_value()
             g = VGroup()
             for f in (32, 64, 128):
                 p = sp.P(0, f, c)
-                lab = f"{TOK(2 * f):,}" if c > 0.5 else str(f)
-                g.add(Line(p, p + LEFT * 0.1, stroke_width=1.5, color=GREY_B), tx(lab, 20, GREY_B).next_to(p + LEFT * 0.1, LEFT, buff=0.08))
-            ttl = "tokens = compute per step" if c > 0.5 else "frequency"
-            g.add(tx(ttl, 22, GREY_B).rotate(PI / 2).next_to(frame, LEFT, buff=0.95))
+                g.add(Line(p, p + LEFT * 0.1, stroke_width=1.5, color=GREY_B),
+                      tx(f"{TOK(2 * f):,}" if tok else str(f), 20, GREY_B).next_to(p + LEFT * 0.1, LEFT, buff=0.08))
+            g.add(tx(title, 22, GREY_B).rotate(PI / 2).next_to(frame, LEFT, buff=0.95))
             return g
-        yt = always_redraw(yticks)
+        yt = yticks(False, "frequency")
         xl = tx("step →", 22, GREY_B).next_to(frame, DOWN, buff=0.15)
         self.add(sp.im, frame, fr, yt, xl)
         RX = 4.55
 
-        # ---- Nyquist: side n holds frequencies up to n/2
+        # ---- Nyquist: side n holds frequencies up to n/2 (frequency rows). The only motion of the yellow line.
         w = ValueTracker(16)
         line = always_redraw(lambda: Line(sp.P(0, w.get_value(), th.get_value()), sp.P(N, w.get_value(), th.get_value()),
                                           color=OURS, stroke_width=4))
@@ -552,29 +564,42 @@ class M3_Waste(Scene):
         self.add(line, nyg)
         self.wait(0.6)
         self.play(w.animate.set_value(128), run_time=2.2, rate_func=smooth)
-        self.wait(0.5)
+        nyg.clear_updaters()                       # v6c: the panel stays at 256² (full resolution) from here on
+        self.wait(0.6)
 
-        # ---- height = compute: rows re-space so that area = cost
+        def caption(a, b):
+            return VGroup(tx(a, 26, WHITE, bold=True), tx(b, 22, GREY_B)).arrange(DOWN, buff=0.12).move_to([RX, -1.45, 0])
+
+        # ---- step 1: same rows, labelled by tokens (no geometry change)
+        cap1 = caption("label rows by tokens", "frequency <i>f</i> needs <i>f</i>² tokens")
+        yt1 = yticks(True, "tokens")
+        self.play(ReplacementTransform(yt, yt1), FadeIn(cap1, shift=UP * 0.15), run_time=0.9)
+        self.wait(1.1)
+
+        # ---- step 2: rows stretch so that height = compute per step (the yellow line stays at the top)
+        cap2 = caption("stretch rows by compute", "height = compute per step")
+        self.play(FadeOut(cap1, shift=UP * 0.15), FadeIn(cap2, shift=UP * 0.15), run_time=0.5)
+        self.remove(yt1)
+        yt2 = always_redraw(lambda: yticks(True, "compute per step"))
+        self.add(yt2)
+
         def upd(m, dt):
             sp.set_pixels(c=th.get_value())
             m.become(sp.frontier(c=th.get_value(), sw=4))
         fr.add_updater(upd)
-        self.play(th.animate.set_value(1.0), w.animate.set_value(32), run_time=1.6)
+        self.play(th.animate.set_value(1.0), run_time=1.8, rate_func=smooth)
         fr.clear_updaters()
+        yt2.clear_updaters()
         sp.c = 1.0
-        hint = tx("height = compute at that step", 24, WHITE).move_to([RX, -1.25, 0])
-        self.add(hint)
-        self.play(w.animate.set_value(128), run_time=1.2)
-        self.wait(1.0)
+        self.wait(1.3)
         line.clear_updaters()
-        nyg.clear_updaters()
-        self.play(FadeOut(line), FadeOut(nyg), FadeOut(hint), run_time=0.4)
+        self.play(FadeOut(nyg), FadeOut(cap2), run_time=0.4)
 
         # ---- v6: full res only. Its latent stays at 256² every step; the compute above the frontier is hatched in the
         # paper's style (see-through grey under black '/' hatching), filled in left to right.
         st = sp.stairs(FULL_CEIL, WHITE, 5, halo=BLACK)
         lab_f = tx("full resolution", 30, WHITE, bold=True).move_to([RX, 1.35, 0])
-        self.play(Create(st), FadeIn(lab_f), run_time=0.9)
+        self.play(ReplacementTransform(line, st), FadeIn(lab_f), run_time=0.9)    # v6c: the yellow 256² line is full res
         self.wait(0.4)
         k = ValueTracker(0.0)
         ht = ImageMobject(waste_pixels(FRONT[RUN], FULL_CEIL, 1.0, 0))
@@ -613,128 +638,243 @@ _XTD = f"{PREV}/cont_mode/14"
 XT14 = {int(f[3:5]): os.path.join(_XTD, f) for f in os.listdir(_XTD) if f.startswith("xt_")}   # v6: noisy x_t per step
 
 
+# v6c: M4 plays the rule's real per-step test, the same data and the same look as the project page's method animation
+# (project_website/static/js/method_trace.js, data from figure_scripts/web_method_anim_climber.py). Test data:
+# data/e12_rule.json (precompute_e12.py; also used by E12_Test and the page). Frames: data/m4trace/xt_<i>.jpg and
+# final.jpg, copied from the page's static/viz/method_climber/ (gitignored, *.jpg): the decoded x_t of the same run.
+M4_ST = {s["i"]: s for s in json.load(open(os.path.join(SOC, "data", "e12_rule.json")))["steps"]}
+M4_DIR = os.path.join(SOC, "data", "m4trace")
+M4_NEW = "#FF8A65"                   # the new edge (orange, as on the page and in E12_Test)
+M4_YL, M4_YH = -4.0, 7.5             # ln power range of the page's test panel
+
+
 class M4_Trace(Scene):
-    """At every step: the clean estimate x̂0 on its current latent; the image's power law, its rings appearing as they
-    rise above the noise floor (up to the latent's edge) and extrapolated past the edge; the floor drops each step;
-    keep or grow (the real schedule); the traced schedule on the spectrogram."""
+    """At every step the rule's real test, as on the project page: dots = the resolved rings it measures (ln power), dashed
+    = its estimate past them, blue = the noise floor at the next step, amber = the latent edge n/2. If the estimate at
+    the edge is above the floor, it follows the estimate to the first frequency below the floor (the new edge, orange)
+    and the latent grows to twice that. Left: the noisy x_t to scale. Right: the spectrogram with the traced edge.
+
+    v6c (2026-12-06). Co-author: "the noise floor and grow frequency does not match, should do the same as the
+    website's animation". Brian: use the website's assets and sources for the true samples. v6/v7 drew a power-law fit
+    of the final image's spectrum against a floor from the noise level alone, so the floor crossing did not land on
+    the new latent edge. Now every number comes from data/e12_rule.json (the rule's real per-step estimate, floor,
+    keep / grow and new size, asserted against the release run by precompute_e12.py), with the page's frames, its
+    linear frequency axes (test panel and spectrogram, 0 to 128) and its timing (each grow plays its test; the first
+    one slowly). No spectral-frontier line, only our traced edge (yellow).
+    """
 
     def construct(self):
-        oc = ours_ceil(RUN)
-        sides = Z["ours_14"]
-        IA, side = np.array([-5.15, 0.35, 0]), 2.9
-        PC, PW, PH = np.array([-0.55, 0.35, 0]), 4.3, 3.0
-        sp = Spec(RUN, [4.75, 0.35, 0], 3.3, 2.9, c=1.0)     # v6: compute-scaled rows, as in M3 and paper Fig. 1
-        i_ = ValueTracker(0)
-        cur = lambda: int(round(i_.get_value()))   # noqa: E731
+        sides = np.array([M4_ST[i]["n"] if i in M4_ST else NF for i in range(N)])
+        assert (sides == np.asarray(Z["ours_14"])).all()            # the rule data follows the stored schedule
+        W, PY, GAP, MG = 4.0, 0.45, 0.85, 0.26
+        PH = W
+        x0 = -config.frame_width / 2 + MG
+        IMC = np.array([x0 + W / 2, PY, 0])
+        PC = np.array([x0 + 1.5 * W + GAP, PY, 0])
+        sp = Spec(RUN, [x0 + 2.5 * W + 2 * GAP, PY, 0], W, PH, c=0.0, upto=0)   # linear frequency rows, as the page
+        o = PC - np.array([W / 2, PH / 2, 0])
+        TY = PY + PH / 2 + 0.42
+        R = NF // 2
 
-        # left: x̂0 at its latent size
-        frame = DashedVMobject(Square(side, stroke_color=GREY_B, stroke_width=1.5).move_to(IA), num_dashes=48,
+        def kind(i):
+            s = M4_ST.get(i)
+            return "full" if s is None or s["n"] >= NF else "early" if "line" not in s else "grow" if s["fire"] else "keep"
+        first = min(i for i in range(N) if kind(i) == "grow")
+        DUR = [{"early": 0.08, "keep": 0.2, "full": 0.12, "grow": 2.4 if i == first else 0.8}[kind(i)] for i in range(N)]
+        T0 = np.concatenate([[0.0], np.cumsum(DUR)])
+        T_END = float(T0[-1])
+        t = ValueTracker(0.0)
+        hold = ValueTracker(0.0)
+        ease = lambda u: 2 * u * u if u < 0.5 else 1 - 2 * (1 - u) ** 2   # noqa: E731
+        clamp = lambda v, a, b: max(a, min(b, v))                             # noqa: E731
+
+        def state():
+            if hold.get_value() > 0.5:
+                return N - 1, 1.0, True
+            tv = t.get_value()
+            k = int(clamp(np.searchsorted(T0, tv, side="right") - 1, 0, N - 1))
+            return k, clamp((tv - T0[k]) / DUR[k], 0.0, 1.0), False
+
+        def edge_at(k, g):
+            a = sides[k] / 2
+            if kind(k) != "grow" or g < 0.7:
+                return a
+            return a + (M4_ST[k]["next"] / 2 - a) * ease((g - 0.7) / 0.3)
+
+        xF = lambda w: o[0] + w / R * W                                                    # noqa: E731
+        yP = lambda v: o[1] + (clamp(v, M4_YL, M4_YH) - M4_YL) / (M4_YH - M4_YL) * PH       # noqa: E731
+
+        # ---- left: the noisy x_t, to scale inside the full-res frame (the page's frames)
+        px = {i: to_rgba(load_px(os.path.join(M4_DIR, f"xt_{i:02d}.jpg"), 512)) for i in range(N)}
+        px[N] = to_rgba(load_px(os.path.join(M4_DIR, "final.jpg"), 512))
+        frame = DashedVMobject(Square(W, stroke_color=GREY_B, stroke_width=1.5).move_to(IMC), num_dashes=48,
                                dashed_ratio=0.5).set_stroke(opacity=0.6)
-        cache = {}
+        im = ImageMobject(px[0])
+        im.height = W * sides[0] / NF
+        im.move_to(IMC)
 
-        def x0(i):
-            if i not in cache:
-                cache[i] = to_rgba(load_px(XT14[i], 512))
-            return cache[i]
-        im = ImageMobject(x0(0))
-        im.height = side * sides[0] / 256
-        im.move_to(IA)
+        def shown():
+            """frame index and drawn side: after a grow's test the next frame, growing with the edge; the final image in the hold."""
+            k, g, h = state()
+            if h:
+                return N, NF
+            ii = k + 1 if kind(k) == "grow" and g >= 0.7 else k
+            return ii, 2 * edge_at(k, g)
 
         def uim(m, dt):
-            i = cur()
-            m.pixel_array = x0(i)
-            m.height = side * sides[i] / 256
-            m.move_to(IA)
+            ii, side = shown()
+            m.pixel_array = px[ii]
+            m.height = W * side / NF
+            m.move_to(IMC)
         im.add_updater(uim)
-        la = tx("noisy image", 26).next_to(frame, UP, buff=0.22)
-        cnt = always_redraw(lambda: VGroup(tx(f"{sides[cur()]}² latent", 24, AMB),
-                                           tx(f"{TOK(int(sides[cur()])):,} of {TOK(256):,} tokens", 20, AMB))
-                            .arrange(DOWN, buff=0.08).next_to(frame, DOWN, buff=0.18))
+        lt_im = always_redraw(lambda: tx("final image" if state()[2] else "noisy image, to scale", 24).move_to([IMC[0], TY, 0]))
 
-        # middle: keep or grow? log10 power vs log frequency
-        o = PC - np.array([PW / 2, PH / 2, 0])
-        XL, XR = 0.85, 150.0
-        X0, X1 = np.log10(XL), np.log10(XR)
-        Y0, Y1 = -1.4, 4.6
-        VERD = PC + DOWN * (PH / 2 + 0.85)
-        pl = lambda w: PL_A + PL_B * np.log10(w)    # noqa: E731
+        def count():
+            ii, _ = shown()
+            n = NF if ii >= N else int(sides[ii])
+            return VGroup(tx(f"{n}² latent", 24, AMB), tx(f"{TOK(n):,} of {TOK(NF):,} tokens", 20, AMB)) \
+                .arrange(DOWN, buff=0.08).next_to(frame, DOWN, buff=0.18)
+        cnt = always_redraw(count)
 
-        def P2(w, y):
-            return o + np.array([(np.log10(w) - X0) / (X1 - X0) * PW, (np.clip(y, Y0, Y1) - Y0) / (Y1 - Y0) * PH, 0])
-        w_lo = max(XL, 10 ** ((Y1 - PL_A) / PL_B))
-        w_hi = min(XR, 10 ** ((Y0 - PL_A) / PL_B))
-        base = VGroup(Line(o, o + RIGHT * PW, stroke_width=2, color=GREY_B), Line(o, o + UP * PH, stroke_width=2, color=GREY_B),
-                      tx("frequency →", 22, GREY_B).next_to(o + RIGHT * PW / 2, DOWN, buff=0.15),
-                      tx("power →", 22, GREY_B).rotate(PI / 2).next_to(o + UP * PH / 2, LEFT, buff=0.15))
-        lb = tx("keep or grow?", 26).move_to([PC[0], la.get_center()[1], 0])
+        # ---- middle: this step's test (linear frequency 0..128 across, ln power up)
+        axes = VGroup(Line(o, o + RIGHT * W, stroke_width=2, color=GREY_B), Line(o, o + UP * PH, stroke_width=2, color=GREY_B),
+                      tx("frequency →", 20, GREY_B).next_to(o + RIGHT * W / 2, DOWN, buff=0.36),
+                      tx("power →", 20, GREY_B).rotate(PI / 2).next_to(o + UP * PH / 2, LEFT, buff=0.14))
+        for w_ in (0, 64, 128):
+            axes.add(Line([xF(w_), o[1], 0], [xF(w_), o[1] - 0.07, 0], stroke_width=1.5, color=GREY_B),
+                     tx(str(w_), 18, GREY_B).next_to([xF(w_), o[1] - 0.07, 0], DOWN, buff=0.05))
+        lt_test = tx("keep or grow?", 24).move_to([PC[0], TY, 0])
+        VY = o[1] - 1.0
 
-        def seen(i):
-            return [w for w in RINGS if w <= sides[i] / 2 and P14[w] >= FLOOR[i]]
+        def line_at(s, w):
+            return s["line"][s["tt"].index(w)] if s is not None and "tt" in s and w in s["tt"] else None
 
-        def law():
-            """the power law: solid over the rings above the floor, dashed past them (the extrapolation)."""
-            s = seen(cur())
-            g = VGroup()
-            if not s:
-                return g
-            wm = max(s)
-            if wm > w_lo:
-                g.add(VMobject(stroke_color=OURS, stroke_width=3.5).set_points_smoothly(
-                    [P2(w, pl(w)) for w in np.geomspace(w_lo, wm, 30)]))
-            g.add(DashedVMobject(VMobject(stroke_color=OURS, stroke_width=3.5).set_points_smoothly(
-                [P2(w, pl(w)) for w in np.geomspace(max(wm, w_lo), w_hi, 40)]), num_dashes=18, dashed_ratio=0.6))
-            for w in s:
-                g.add(Dot(P2(w, P14[w]), radius=0.045, color=WHITE))
-            return g
+        def test():
+            k, g, h = state()
+            s, kd = M4_ST.get(k), kind(k)
+            e = NF / 2 if h else edge_at(k, g)
+            xe = xF(min(e, R))
+            G = VGroup()
+            verdict, vc = "", WHITE
+            if h or kd == "full":
+                verdict, vc = "full size", GREY_B
+            elif kd == "early":
+                verdict, vc = "too noisy to read yet", GREY_B
+            else:
+                # the rule redoes its estimate every step: glide from the previous step's values (as the page)
+                pr = M4_ST.get(k - 1) if k > 0 and "line" in M4_ST.get(k - 1, {}) else None
+                u0 = ease(clamp(g / (0.16 if kd == "grow" else 0.45), 0, 1)) if pr else 1.0
+                mix = lambda a, b: a + (b - a) * u0                                        # noqa: E731
+                fl = mix(pr["floor"], s["floor"]) if pr else s["floor"]
+                yf = yP(fl)
+                G.add(Rectangle(width=W, height=max(yf - o[1], 1e-3), stroke_width=0, fill_color=NOISE_C, fill_opacity=0.12)
+                      .move_to([PC[0], (yf + o[1]) / 2, 0]),
+                      Line([o[0], yf, 0], [o[0] + W, yf, 0], color=NOISE_C, stroke_width=3),
+                      # under the line: at the left (as the page) once the edge is far enough right, else at the right end
+                      tx("noise floor", 18, NOISE_C).set_stroke(BLACK, 4, background=True)
+                      .next_to([o[0], yf, 0] if xe > o[0] + 1.6 else [o[0] + W, yf, 0], DOWN, buff=0.07,
+                               aligned_edge=LEFT if xe > o[0] + 1.6 else RIGHT)
+                      .shift(RIGHT * 0.08 if xe > o[0] + 1.6 else LEFT * 0.08))
+                pts = []
+                for w_, v in zip(s["tt"], s["line"]):
+                    pv = line_at(pr, w_)
+                    pts.append([xF(w_), yP(v if pv is None else mix(pv, v)), 0])
+                G.add(DashedVMobject(VMobject(stroke_color=WHITE, stroke_width=2.5).set_points_as_corners(pts),
+                                     num_dashes=max(8, len(pts) // 2), dashed_ratio=0.6))
+                for j, w_ in enumerate(s["used"]):
+                    pj = pr["used"].index(w_) if pr and w_ in pr["used"] else -1
+                    y = mix(pr["mapped"][pj], s["mapped"][j]) if pj >= 0 else s["mapped"][j]
+                    G.add(Dot([xF(w_), yP(y), 0], radius=0.04, color=WHITE).set_opacity(u0 if (pr and pj < 0) else 1.0))
+                wc, up = s["n"] / 2, s["P"] >= s["floor"]
+                if u0 >= 1 and (kd == "keep" or g > 0.18):          # the test: the estimate at the edge vs the floor
+                    pc = [xF(wc), yP(s["P"]), 0]
+                    G.add(Dot(pc, radius=0.09, color=OURS) if up else
+                          VGroup(Dot(pc, radius=0.085, color=BLACK), Circle(radius=0.085, color=WHITE, stroke_width=3).move_to(pc)))
+                if kd == "grow" and g > 0.35:                       # follow the estimate to the first frequency below the floor
+                    w1 = s["next"] / 2
+                    u = ease(clamp((g - 0.35) / 0.35, 0, 1))
+                    wv = wc + (w1 - wc) * u
+                    v = float(np.interp(wv, s["tt"], s["line"]))
+                    G.add(Dot([xF(wv), yP(v), 0], radius=0.085, color=M4_NEW))
+                    if u >= 1:
+                        lab = outlined(f"new edge {int(w1)}", 20, 4).set_color(M4_NEW)
+                        lab.next_to([xF(w1), yP(v), 0], UP, buff=0.32)
+                        lab.shift(LEFT * max(0.0, lab.get_right()[0] - (o[0] + W - 0.05)))
+                        G.add(lab)
+                if kd == "keep":
+                    verdict = "below the floor: keep"
+                elif g > 0.18:
+                    verdict, vc = f"above the floor: grow to {s['next']}²", OURS
+            if not h and e < R:                 # the latent edge n/2, the same yellow as the traced line on the right
+                G.add(Line([xe, o[1], 0], [xe, o[1] + PH, 0], color=OURS, stroke_width=3))
+                lab = tx(f"latent edge {int(round(e))}", 18, OURS).set_stroke(BLACK, 4, background=True)
+                left = xe > o[0] + W * 0.55
+                lab.next_to([xe, o[1] + PH - 0.2, 0], LEFT if left else RIGHT, buff=0.08)
+                G.add(lab)
+            if verdict:
+                G.add(tx(verdict, 28, vc, bold=True).move_to([PC[0], VY, 0]))
+            return G
+        tm = always_redraw(test)
 
-        def floor_mob():
-            fl = FLOOR[cur()]
-            if not np.isfinite(fl) or fl > Y1:
+        def past():
+            """past the latent edge: not in the latent (its own layer under the test, so the test draws on top)."""
+            k, g, h = state()
+            xe = xF(min(NF / 2 if h else edge_at(k, g), R))
+            if xe >= o[0] + W - 1e-3:
                 return VGroup()
-            fl = max(fl, Y0)
-            h = (fl - Y0) / (Y1 - Y0) * PH
-            g = VGroup(Rectangle(width=PW, height=max(h, 1e-3), stroke_width=0, fill_color=NOISE_C, fill_opacity=0.13)
-                       .move_to(o + np.array([PW / 2, h / 2, 0])),
-                       Line(P2(XL, fl), P2(XR, fl), color=NOISE_C, stroke_width=3))
-            if fl > Y0 + 0.5:
-                g.add(tx("noise floor", 20, NOISE_C).next_to(P2(XL, fl), DOWN, buff=0.06, aligned_edge=LEFT).shift(RIGHT * 0.08))
-            return g
+            return Rectangle(width=o[0] + W - xe, height=PH, stroke_width=0, fill_color="#1E1E1E", fill_opacity=1) \
+                .move_to([(xe + o[0] + W) / 2, PY, 0])
+        pst = always_redraw(past)
+        key = VGroup(VGroup(Dot(radius=0.045, color=WHITE), tx("measured power", 18, GREY_B)).arrange(RIGHT, buff=0.1),
+                     VGroup(DashedLine(LEFT * 0.22, RIGHT * 0.22, color=WHITE, stroke_width=2.5, dash_length=0.07),
+                            tx("estimate", 18, GREY_B)).arrange(RIGHT, buff=0.1),
+                     VGroup(Line(LEFT * 0.22, RIGHT * 0.22, color=NOISE_C, stroke_width=3), tx("noise floor at the next step", 18, GREY_B))
+                     .arrange(RIGHT, buff=0.1)).arrange(RIGHT, buff=0.35).move_to([PC[0], VY - 0.62, 0])
 
-        def marks():
-            i = cur()
-            n, n2 = int(sides[i]), int(sides[min(i + 1, N - 1)])
-            g = VGroup(DashedLine(P2(n / 2, Y0), P2(n / 2, Y1), color=GREY_B, stroke_width=1.5, dash_length=0.06),
-                       tx(f"edge of {n}²", 18, GREY_B).next_to(P2(n / 2, Y1) + DOWN * 0.15, LEFT, buff=0.08))
-            fl = FLOOR[i]
-            if np.isfinite(fl) and Y0 < fl < Y1:
-                wx = 10 ** ((fl - PL_A) / PL_B)
-                if XL < wx < XR and seen(i):
-                    g.add(Dot(P2(wx, fl), radius=0.08, color=OURS))
-            if n2 > n:
-                g.add(DashedLine(P2(n2 / 2, Y0), P2(n2 / 2, Y1), color=OURS, stroke_width=1.5, dash_length=0.06),
-                      tx(f"grow → {n2}²", 32, OURS, bold=True).move_to(VERD))
-            elif i < N - 1:
-                g.add(tx("keep", 32, GREY_B, bold=True).move_to(VERD))
-            return g
-        fm, lw, mk = always_redraw(floor_mob), always_redraw(law), always_redraw(marks)
-
-        # right: the traced schedule
+        # ---- right: the spectrogram, filled step by step, with the traced latent edge (no frontier line)
         frame_c = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
-        lc = tx("traced latent size", 26).move_to([sp.center[0], la.get_center()[1], 0])
-        stl = always_redraw(lambda: sp.stairs(oc, OURS, 4, upto=cur() + 1, halo=BLACK))
-        colm = always_redraw(lambda: Rectangle(width=sp.w / N, height=sp.h, stroke_color=WHITE, stroke_width=1.5)
-                             .move_to([sp.P(cur() + 0.5, 0)[0], sp.center[1], 0]))
-        stp = always_redraw(lambda: tx(f"step {cur() + 1} / {N}", 22, GREY_B).next_to(frame_c, DOWN, buff=0.18))
-        yl = tx("compute per step →", 20, GREY_B).rotate(PI / 2).next_to(frame_c, LEFT, buff=0.12)
-        self.add(frame, im, la, cnt, fm, base, lw, mk, lb, sp.im, frame_c, lc, stl, colm, stp, yl)   # v7: no frontier line
-        self.wait(0.8)
-        for i in range(N - 1):
-            grow = sides[i + 1] > sides[i]
-            self.wait(0.75 if grow else 0.16)
-            i_.set_value(i + 1)
+        lt_sp = tx("traced latent size", 24).move_to([sp.center[0], TY, 0])
+        last = {"k": 0}
+
+        def usp(m, dt):
+            k, _, h = state()
+            k = N - 1 if h else k
+            if k != last["k"]:
+                sp.set_pixels(upto=k)
+                last["k"] = k
+        sp.im.add_updater(usp)
+        yS = lambda w: sp.bottom + w / R * sp.h       # noqa: E731
+        xK = lambda kk: sp.left + kk / N * sp.w       # noqa: E731
+
+        def traced():
+            k, g, h = state()
+            e = NF / 2 if h else edge_at(k, g)
+            ys = [yS(e if kk == k else sides[kk] / 2) for kk in range(k + 1)]
+            mask = [[xK(0), sp.top, 0]]
+            pts = []
+            for kk, y in enumerate(ys):
+                mask += [[xK(kk), y, 0], [xK(kk + 1), y, 0]]
+                pts += [[xK(kk), y, 0], [xK(kk + 1), y, 0]]
+            mask.append([xK(k + 1), sp.top, 0])
+            G = VGroup(Polygon(*mask, stroke_width=0, fill_color="#1E1E1E", fill_opacity=0.88))   # not in the latent
+            G.add(VMobject(stroke_color=BLACK, stroke_width=7).set_points_as_corners(pts),
+                  VMobject(stroke_color=OURS, stroke_width=4).set_points_as_corners(pts))
+            if not h:
+                G.add(Rectangle(width=sp.w / N, height=sp.h, stroke_color=WHITE, stroke_width=1.5)
+                      .move_to([xK(k + 0.5), sp.center[1], 0]))
+            return G
+        trc = always_redraw(traced)
+        sax = VGroup(tx("frequency →", 20, GREY_B).rotate(PI / 2).next_to(frame_c, LEFT, buff=0.5))
+        for w_ in (0, 64, 128):
+            sax.add(Line([sp.left, yS(w_), 0], [sp.left - 0.07, yS(w_), 0], stroke_width=1.5, color=GREY_B),
+                    tx(str(w_), 18, GREY_B).next_to([sp.left - 0.07, yS(w_), 0], LEFT, buff=0.05))
+        stp = always_redraw(lambda: tx(f"step {state()[0] + 1} / {N}", 22, GREY_B).next_to(frame_c, DOWN, buff=0.18))
+
+        self.add(frame, im, lt_im, cnt, pst, axes, tm, lt_test, key, sp.im, trc, frame_c, sax, lt_sp, stp)
         self.wait(0.6)
-        self.remove(colm)
-        self.wait(1.4)
+        self.play(t.animate.set_value(T_END - 1e-6), run_time=T_END, rate_func=linear)
+        hold.set_value(1.0)
+        self.wait(2.2)
 
 
 # ================================================================== M5 results (v5: the paper's 2K and 4K rows)

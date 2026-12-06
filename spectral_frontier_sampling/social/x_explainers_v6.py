@@ -166,21 +166,45 @@ class E1_Surface(ThreeDScene):
 # ================================================================== E7: fixed rules vs tracing
 
 
-def _stretch(steps, ceils):
-    """a schedule on its own step axis (steps per stage), stretched over the 50 steps by share (paper Fig. 2b)."""
-    b = np.round(np.cumsum(steps) / sum(steps) * N).astype(int)
-    out, s = np.zeros(N), 0
-    for e, c in zip(b, ceils):
-        out[s:e] = c
-        s = e
-    return out
+def _own(steps, ceils):
+    """a schedule on its own steps (ceiling ring per own step)."""
+    return np.concatenate([np.full(k, c, float) for k, c in zip(steps, ceils)])
 
 
-RULES = [   # (name, rule lines, ceiling ring per step), paper Fig. 2b schedules (fig2_pipeline_v8.py), as x_clips_v5 SCHED
-    ("SPEED", ["one 2× jump,", "at the same step", "for every image"], ceil_of(np.where(np.arange(N) < 36, 128, 256))),
-    ("Bottleneck Sampling", ["a 2× drop, then a 2× jump,", "stage lengths set by hand"], _stretch((4, 12, 4), (64, 32, 64)) * 2),
-    ("RALU", ["two jumps,", "stage lengths set by hand"], _stretch((5, 6, 7), (64, 64 * np.sqrt(1.9), 128))),
+_SPEED = ceil_of(np.where(np.arange(N) < 36, 128, 256))
+# v6c (Brian, 2026-12-06): Bottleneck and RALU at their default settings over 50 steps, the same schedules as the
+# project page's hatched plots (figure_scripts/web_viz_build.py, static/viz/viz_data.js): Bottleneck's 6:20:8 ratio as
+# 11 + 30 + 9 = 50 steps at rings 128 / 64 / 128; RALU's level-4 ratio 5:6:7 as 14 + 17 + 19 = 50 steps at rings
+# 64 / 64 sqrt(1.9) / 128. (v6c draft used the 20- and 18-step time-matched configs, stretched over 50.)
+_BN = ((11, 30, 9), (128, 64, 128))
+_RA = ((14, 17, 19), (64, 64 * np.sqrt(1.9), 128))
+RULES = [   # (name, rule lines, ceiling ring per drawn step, ceiling ring per OWN step); all three run 50 steps now,
+    # so drawn = own
+    ("SPEED", ["one 2× jump,", "at the same step", "for every image"], _SPEED, _SPEED),
+    ("Bottleneck Sampling", ["a 2× drop, then a 2× jump,", "stage lengths set by hand"], _own(*_BN), _own(*_BN)),
+    ("RALU", ["two jumps,", "stage lengths set by hand"], _own(*_RA), _own(*_RA)),
 ]
+
+
+def compute_of(own):
+    """v6c: estimated compute of a run, as the project page's compute bars: the sum over the method's OWN steps of the
+    per-step compute (paper FLOP model, yfrac(ring, 1) = per-step FLOPs of the latent that holds that ring / full-res
+    step), divided by 50 full-res steps."""
+    return float(yfrac(np.asarray(own, float), 1.0).sum() / N)
+
+
+def vs_ours(own, oc):
+    """v6c: (big text, caption) for this rule against ours. All rules run our 50 steps, so the hatched area is the
+    compute it spends above ours: X = hatched area / area under our curve (compute-spaced axis). Checked against the
+    compute estimate compute_of(rule) / compute_of(ours) - 1 (equal while ours never rises above the rule)."""
+    yc, yo = yfrac(np.asarray(own, float), 1.0), yfrac(np.asarray(oc, float), 1.0)
+    assert len(yc) == len(yo) == N
+    x = float(np.maximum(yc - yo, 0).sum() / yo.sum())
+    d = compute_of(own) / compute_of(oc) - 1
+    assert abs(x - d) < 0.005, (x, d)
+    if abs(x) < 0.05:
+        return "≈ same", "compute as ours"
+    return f"+{x * 100:.0f}%", "more compute than ours"
 
 
 def waste_swatch(s=0.3):
@@ -196,12 +220,22 @@ def waste_swatch(s=0.3):
 
 
 class E7_Heuristic(Scene):
-    """Fixed rules grow in 2x jumps at set steps, the same for every image, and spend compute on noise above the
-    frontier (paper grey hatch). Ours grows by a few tokens whenever the frontier reaches the latent's edge."""
+    """Fixed rules grow in 2x jumps at set steps, the same for every image. Ours grows by a few tokens whenever the
+    frontier reaches the latent's edge. The grey hatch is the compute each fixed rule spends above ours.
+
+    v6c (Brian + co-author, 2026-12-06): the hatch now compares each fixed rule with ours, not with the spectral
+    frontier: it is the area between its curve and ours where it is above ours (frequency axis spaced by compute, so
+    area = compute). It fills in left to right with the curve, new for each rule. The number is the rule's estimated
+    compute against ours: compute_of() sums the per-step FLOP model over the method's steps / 50 full-res steps, as the
+    project page's compute bars; vs_ours() shows "+X% more compute than ours" with X = hatched area / area under
+    our curve, and asserts it equals compute_of(rule) / compute_of(ours) - 1. All three rules are the
+    50-step schedules of the project page's hatched plots (SPEED-2; Bottleneck and RALU at their default ratios over
+    50 steps), so they are drawn on their real steps with no stretch, and the hatched area is the number's difference.
+    Ours has no hatch at the end."""
 
     def construct(self):
         # v6b (Brian, 2026-12-05): no frontier line (it and ours did not line up closely); ours is drawn in every
-        # panel and each fixed rule is compared with it. The grey hatch is still compute above SNR = delta.
+        # panel and each fixed rule is compared with it.
         sp = Spec(RUN, [-2.2, 0.15, 0], 6.9, 4.9, c=1.0)
         frame = Rectangle(width=sp.w, height=sp.h, stroke_color="#3A3A3A", stroke_width=1.5).move_to(sp.center)
         yt = VGroup(tx("compute per step →", 22, GREY_B).rotate(PI / 2).next_to(frame, LEFT, buff=0.2))   # v4: no token counts
@@ -213,51 +247,66 @@ class E7_Heuristic(Scene):
             return VGroup(VGroup(Line(LEFT * 0.2, RIGHT * 0.2, color=BLACK, stroke_width=8),
                                  Line(LEFT * 0.2, RIGHT * 0.2, color=col_, stroke_width=5)), tx(s_, 20, GREY_B)).arrange(RIGHT, buff=0.12)
         legend = VGroup(line_key(WHITE, "fixed rule"), line_key(OURS, "Spectral Tracing (ours)"),
-                        VGroup(waste_swatch(), tx("wasted: compute spent on noise", 20, GREY_B)).arrange(RIGHT, buff=0.12)) \
+                        VGroup(waste_swatch(), tx("wasted: compute above ours", 20, GREY_B)).arrange(RIGHT, buff=0.12)) \
             .arrange(DOWN, buff=0.14, aligned_edge=LEFT).move_to([RX, -2.6, 0])
         self.add(sp.im, frame, yt, xl, legend)
         oc = ours_ceil(RUN)
         ours = sp.stairs(oc, OURS, 5, halo=BLACK)
         self.play(FadeIn(head), Create(ours), run_time=0.8)
+        k = ValueTracker(0.0)
 
         def ht_of(ceil):
-            m = ImageMobject(waste_pixels(FRONT[RUN], ceil, 1.0, N))
+            """v6c: the hatch between ours (below) and this rule (above), for the steps up to k."""
+            m = ImageMobject(waste_pixels(oc, ceil, 1.0, 0))
             m.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
             m.stretch_to_fit_width(sp.w)
             m.stretch_to_fit_height(sp.h)
-            return m.move_to(sp.center)
+            m.move_to(sp.center)
+            m.add_updater(lambda m_, dt: setattr(m_, "pixel_array", waste_pixels(oc, ceil, 1.0, int(round(k.get_value())))))
+            return m
 
         def jumps(ceil, col_):
             g = VGroup()
-            for k in range(1, N):
-                if ceil[k] > ceil[k - 1] * 1.3 or ceil[k] < ceil[k - 1] / 1.3:
-                    r = ceil[k] / ceil[k - 1]
+            for k_ in range(1, N):
+                if ceil[k_] > ceil[k_ - 1] * 1.3 or ceil[k_] < ceil[k_ - 1] / 1.3:
+                    r = ceil[k_] / ceil[k_ - 1]
                     t = ("2× jump" if abs(r - 2) < 0.05 else "jump") if r > 1 else ("2× drop" if abs(r - 0.5) < 0.02 else "drop")
-                    g.add(badge(t, 18, col_).next_to(sp.P(k, max(ceil[k], ceil[k - 1])), UP, buff=0.08))
+                    g.add(badge(t, 18, col_).next_to(sp.P(k_, max(ceil[k_], ceil[k_ - 1])), UP, buff=0.08))
             return g
         cur = None
-        for name, rule, ceil in RULES:
+        for name, rule, ceil, own in RULES:
             st = sp.stairs(ceil, WHITE, 5, halo=BLACK)
+            k.set_value(0)
             ht = ht_of(ceil)
-            pct = waste(ceil, FRONT[RUN])
-            lab = VGroup(tx(name, 28, WHITE, bold=True), *[tx(r, 21, GREY_B) for r in rule],
-                         tx(f"{pct * 100:.0f}%", 54, AMB, bold=True), tx("of its compute is noise", 22, GREY_B)) \
-                .arrange(DOWN, buff=0.12).move_to([RX, 0.55, 0])
-            lab[-2].shift(DOWN * 0.15)
-            lab[-1].shift(DOWN * 0.15)
+            txt = [tx(name, 28, WHITE, bold=True), *[tx(r, 21, GREY_B) for r in rule]]
+            words = VGroup(*txt).arrange(DOWN, buff=0.12)
+            big, small = vs_ours(own, oc)
+            cap = tx(small, 22, GREY_B)
+            pct = tx(big, 50, AMB, bold=True)
+            col = VGroup(words, pct, cap).arrange(DOWN, buff=0.16).move_to([RX, 0.55, 0])
+            pct.shift(DOWN * 0.08)
+            cap.shift(DOWN * 0.08)
+            num = VGroup(pct, cap).copy().set_opacity(0)
+            num.add_updater(lambda m_: m_.set_opacity(float(np.clip(k.get_value() / N * 1.6 - 0.6, 0, 1))))   # fades in near the end of the fill
             jm = jumps(ceil, WHITE)
-            new = Group(ht, st, lab, jm)
-            if cur is None:
-                self.play(FadeIn(ht), Create(st), FadeIn(lab), run_time=0.9)
-            else:
-                self.play(FadeOut(cur), FadeIn(ht), Create(st), FadeIn(lab), run_time=0.8)
+            if cur is not None:
+                self.play(FadeOut(cur), run_time=0.4)
+            grow = always_redraw(lambda c_=ceil: sp.stairs(c_, WHITE, 5, upto=max(1, int(np.ceil(k.get_value()))), halo=BLACK))
+            self.add(ht, grow, num)                # line, hatch and number move together, step by step
+            self.bring_to_front(ours)
+            self.play(FadeIn(words), k.animate.set_value(N), run_time=1.3, rate_func=linear)
+            ht.clear_updaters()
+            ht.pixel_array = waste_pixels(oc, ceil, 1.0, N)
+            for m in (num, grow):
+                m.clear_updaters()
+            self.remove(num, grow)
+            self.add(pct, cap, st)
             self.bring_to_front(st, ours)
             self.play(FadeIn(jm), run_time=0.4)
-            cur = new
-            self.wait(1.9)
+            cur = Group(ht, st, words, pct, cap, jm)
+            self.wait(1.6)
 
-        # ours alone
-        ht = ht_of(oc)
+        # ours alone: no hatch (ours against itself)
         head2 = tx("traced", 36, OURS, bold=True).move_to(head)
         lab = VGroup(tx("Spectral Tracing", 30, OURS, bold=True), tx("(ours)", 26, OURS, bold=True),
                      tx("grows a few tokens", 22, GREY_B), tx("whenever new detail", 22, GREY_B),
@@ -265,8 +314,8 @@ class E7_Heuristic(Scene):
         lab[2].shift(DOWN * 0.15)
         lab[3].shift(DOWN * 0.15)
         lab[4].shift(DOWN * 0.15)
-        self.play(FadeOut(cur), FadeOut(head), FadeOut(legend[0]), run_time=0.5)
-        self.play(FadeIn(head2), FadeIn(ht), FadeIn(lab), run_time=1.0)
+        self.play(FadeOut(cur), FadeOut(head), FadeOut(legend[0]), FadeOut(legend[2]), run_time=0.5)
+        self.play(FadeIn(head2), FadeIn(lab), run_time=1.0)
         self.bring_to_front(ours)
         self.wait(3.2)
 
@@ -463,21 +512,47 @@ C_LO, C_HI = "#3D8BFF", "#FF3333"      # v6b (Brian, 2026-12-05): saturated blue
 
 
 def _sharp(q, k=9.0):
-    """band power rank in [0, 1] -> colour weight; most lines read clearly blue or red, few in the middle."""
+    """band power rank in [0, 1] -> colour weight; most lines read clearly blue or red, few in the middle (v6b; v6c
+    does not use it)."""
     lo, hi = 1 / (1 + np.exp(k / 2)), 1 / (1 + np.exp(-k / 2))
     return float((1 / (1 + np.exp(-k * (q - 0.5))) - lo) / (hi - lo))
+
+
+GRAD = ["#2FA4FF", "#8C7CFF", "#E455F0", "#FF3D6E", "#FF3333"]   # v6c: smooth (blue) -> detailed (red), all bright
+
+
+def grad_col(q):
+    """v6c: band power rank q in [0, 1] -> a continuous colour along GRAD (linear between stops). Every stop is bright
+    and saturated, so thin lines stay readable on black (a plain RGB blend of blue and red goes dull purple in the
+    middle; an HSV hue sweep passes a dark pure blue)."""
+    x = float(np.clip(q, 0, 1)) * (len(GRAD) - 1)
+    i = min(int(x), len(GRAD) - 2)
+    return interpolate_color(ManimColor(GRAD[i]), ManimColor(GRAD[i + 1]), x - i)
+
+
+def grad_bar(w=2.4, h=0.2, n=80):
+    return VGroup(*[Rectangle(width=w / n, height=h, stroke_width=1, stroke_color=grad_col(q), fill_opacity=1, fill_color=grad_col(q))
+                    for q in np.linspace(0, 1, n)]).arrange(RIGHT, buff=0)      # same-colour stroke hides the seams
 
 
 class E10_Schedules(Scene):
     """v5: the images play one after another, faster and faster (a fixed shuffled order), each adding its own traced
     schedule (latent size per step, colour = band power rank) and showing its own speedup over full res. Then the plot
-    moves to the centre at its own size (v6b), with its words on top. No counts on screen."""
+    moves to the centre at its own size (v6b), with its words on top. No counts on screen.
+
+    v6c (Brian, 2026-12-06): the smooth -> detailed colouring is a continuous gradient over band power rank (grad_col:
+    bright blue -> violet -> magenta -> pink -> red), not two solid colours; a gradient bar is shown while the images
+    play and in the end title."""
 
     def construct(self):
+        # v6c (Brian, 2026-12-06, at 15.3 s): "the red to blue should be gradient instead of fixed solid color". Each
+        # schedule's colour is now a continuous gradient over its image's band power rank (grad_col: blue = smooth,
+        # violet / magenta / pink in between, red = detailed, all bright), not the v6b two-colour sigmoid blend.
+        # A gradient colour bar (smooth -> detailed) sits under the image while the images play, and in the end title.
         meta, z, pos, tails = _dist()
         order = json.load(open(os.path.join(DIST, "meta.json")))["order"]
         b = np.array(sorted(meta[i]["band"] for i in meta))
-        colof = lambda v: interpolate_color(ManimColor(C_LO), ManimColor(C_HI), _sharp(np.searchsorted(b, v) / (len(b) - 1)))  # noqa: E731
+        colof = lambda v: grad_col(np.searchsorted(b, v) / (len(b) - 1))  # noqa: E731
         IM = np.array([-4.55, 0.35, 0])
         geo = {"o": np.array([-1.6, -2.45, 0]), "w": 7.6, "h": 5.0}
 
@@ -529,22 +604,22 @@ class E10_Schedules(Scene):
         rim = always_redraw(lambda: SurroundingRectangle(im, buff=0, color=colof(meta[order[n_of() - 1]]["band"]), stroke_width=4))
         lab = always_redraw(lambda: tx(f"{meta[order[n_of() - 1]]['spd']:.1f}× faster than full res", 22, WHITE).next_to(IM + DOWN * 1.7, DOWN, buff=0.2))
         top = always_redraw(lambda: stairs(z["sides"][pos[order[n_of() - 1]]], OURS, 5, 1.0))
-        self.add(im, rim, lab, top)
+        key0 = VGroup(tx("smooth", 20, grad_col(0), bold=True), grad_bar(1.6, 0.16), tx("detailed", 20, grad_col(1), bold=True)) \
+            .arrange(RIGHT, buff=0.12).next_to(IM + DOWN * 1.7, DOWN, buff=0.75)
+        self.add(im, rim, lab, top, key0)
         self.wait(0.4)
         self.play(tt.animate.set_value(T), run_time=T, rate_func=linear)
         for m in (cloud, im):
             m.clear_updaters()
         reveal(cloud, 0)
         self.remove(rim, lab, top)
-        self.play(FadeOut(im), *[ln.animate.set_stroke(opacity=0.7, width=1.4) for ln in lines[:12]], run_time=0.5)
+        self.play(FadeOut(im), FadeOut(key0), *[ln.animate.set_stroke(opacity=0.7, width=1.4) for ln in lines[:12]], run_time=0.5)
 
         # v6b (Brian, 2026-12-05): the plot moves to the centre at its own size (v6 stretched it to fill the frame);
         # the words stay on top
-        grad = VGroup(*[Rectangle(width=0.1, height=0.16, stroke_width=0, fill_opacity=1,
-                                  fill_color=interpolate_color(ManimColor(C_LO), ManimColor(C_HI), _sharp(q))) for q in np.linspace(0, 1, 20)]).arrange(RIGHT, buff=0)
         head = VGroup(tx("every image traces its own schedule", 32, WHITE, bold=True),
-                      VGroup(tx("smooth", 22, C_LO, bold=True), grad, tx("detailed", 22, C_HI, bold=True)).arrange(RIGHT, buff=0.12)) \
-            .arrange(RIGHT, buff=0.6).move_to([0, 3.4, 0])
+                      VGroup(tx("smooth", 22, grad_col(0), bold=True), grad_bar(2.0, 0.2), tx("detailed", 22, grad_col(1), bold=True))
+                      .arrange(RIGHT, buff=0.12)).arrange(RIGHT, buff=0.6).move_to([0, 3.4, 0])
         plot = VGroup(ax_l, ax_t, cloud)
         plot.generate_target()
         c0 = ax_l.get_center()
@@ -665,7 +740,12 @@ class E1_Slices(Scene):
 class E2_Sweep(Scene):
     """x_t -> its 2D spectrum. A radius turns once; the swept part leaves the disc (a shrinking fan is left) and the line
     holds the running ring mean of what it swept. After the turn the line is one column; it moves onto the spectrogram.
-    Then noise -> image: one turn per step, the spectrogram fills in sync. Climber (cinematic 14), the same data as M2."""
+    Then noise -> image: one turn per step, the spectrogram fills in sync. Climber (cinematic 14), the same data as M2.
+
+    v6c (Brian, 2026-12-06): this clip replaces M2_Spectrogram in main post 2, so it ends the way M2 does: the full
+    spectrogram gets the "signal" and "noise" labels (bold white with a black outline, outlined()), then the spectral
+    frontier (black line with a white edge, sw 4 as M2) and its label. The moving column marker is M2's black line with
+    thin white edges (edged()) instead of yellow."""
 
     def construct(self):
         side = 3.3
@@ -813,8 +893,9 @@ class E2_Sweep(Scene):
         # ---- noise to image, the spectrogram fills in sync
         left.add_updater(lambda m, dt: setattr(m, "pixel_array", xt_px(kk())))
         sp.im.add_updater(lambda m, dt: sp.set_pixels(upto=kk() - 1) if kk() > 0 else sp.set_pixels(only=(0, -1)))
-        colm = always_redraw(lambda: Rectangle(width=sp.w / N, height=sp.h, stroke_color=OURS, stroke_width=2.5)
-                             .move_to([sp.P(kk() + 0.5, 0)[0], sp.center[1], 0]))
+        PADC = 0.07                                        # v6c: M2's marker, just outside the column so the column shows
+        colm = always_redraw(lambda: edged(Rectangle(width=sp.w / N + 2 * PADC, height=sp.h + 2 * PADC)
+                                           .move_to([sp.P(kk() + 0.5, 0)[0], sp.center[1], 0]), 3.5, 1.5))
         self.add(colm)
         self.play(u.animate.set_value(N - 1e-4), run_time=6.0, rate_func=linear)
         for m in (left, sp.im):
@@ -828,7 +909,14 @@ class E2_Sweep(Scene):
         fin.move_to(A2)
         lab_f = tx("final image", 30).move_to(lab_a)
         self.play(FadeIn(fin), FadeOut(lab_a), FadeIn(lab_f), FadeOut(stp), run_time=0.6)
-        fr = sp.frontier(sw=3)
+        # v6c: signal and noise, as M2
+        f41 = float(FRONT[RUN][41])
+        sig = outlined("signal", 32).move_to(sp.P(44.0, min(14.0, 0.45 * f41)))
+        sig.shift(LEFT * max(0.0, sig.get_right()[0] - (sp.right - 0.15)))      # keep it inside the frame
+        noi = outlined("noise", 34).move_to(sp.P(12, 96))
+        self.play(FadeIn(sig), FadeIn(noi), run_time=0.5)
+        self.wait(0.9)
+        fr = sp.frontier(sw=4)
         kf = int(next(i for i in range(N) if FRONT[RUN][i] >= 40))
         tip = sp.P(kf, 40)
         fl = tx("spectral frontier", 28, WHITE, bold=True)
