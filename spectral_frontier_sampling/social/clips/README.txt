@@ -44,6 +44,7 @@ Explainer clips (E series)
   E11_Resolution.mp4  24 s   One prompt at 1K, 2K and 4K. The speedup grows with resolution (1.4x, 4.7x, 6.5x).
   E12_Test.mp4        28 s   The keep-or-grow test at every step (a clearer version of M4).
   E13_ComputeAxis.mp4 27 s   Why the frequency axis can be re-spaced so that area is compute.
+  E14_Code.mp4        32 s   The keep-or-grow loop as code: 7 lines added to a plain flow-matching sampler.
 
 
 Render the clips again
