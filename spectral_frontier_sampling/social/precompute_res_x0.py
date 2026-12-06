@@ -7,7 +7,7 @@ precompute_res.py reads for the x_t frames:
 The latent side in each file name must equal the timed run's schedule in data/res/meta.json (asserted).
 
     /home/bchao/miniforge3/envs/anim/bin/python precompute_res_x0.py
-Writes data/res_x0/<res>_<arm>/x0_NN.jpg (1024 px, q92) and data/res_x0/meta_x0.json: the side per step per res and
+Writes data/res_x0/<res>_<arm>/x0_NN.jpg and final.jpg (v8: the final image, <prev>/../<arm>/8.png; 1024 px, q92) and data/res_x0/meta_x0.json: the side per step per res and
 arm, and the full-res timed run's text_s / wall_s / total_s (same timed runs as precompute_res.py; total_s equals
 meta.json's full_s, asserted).
 """
@@ -61,6 +61,8 @@ if __name__ == "__main__":
             sides[f"{r}_{a}"] = s
             os.makedirs(f"{OUT}/{r}_{a}", exist_ok=True)
             jobs += [(f"{src}/{fs[k][0]}", f"{OUT}/{r}_{a}/x0_{k:02d}.jpg") for k in range(50)]
+        for a, sub in ARMS.items():                    # v8: each arm's final image (the preview run's <idx>.png)
+            jobs.append((f"{os.path.dirname(d)}/{sub}/{IDX}.png", f"{OUT}/{r}_{a}/final.jpg"))
     with ProcessPoolExecutor(16) as ex:
         list(ex.map(one, jobs))
     full_t = {}
