@@ -162,7 +162,7 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 <script>
 const CLIPS = {
   M1_Race: "13 s. Full resolution and ours from noise to image on one wall clock: 70.5 s vs 13.2 s (5.3x).",
-  M1G_Gallery: "20 s. Ours only: six 2K images, then six 4K images, each latent on its own schedule.",
+  M1G_Gallery: "22 s. Ours only: opens on all 12 finished images and rewinds, then six 2K images, then six 4K images, each latent on its own schedule.",
   M2_Spectrogram: "21 s. A noisy image becomes its 2D spectrum, the spectrogram fills step by step, the frontier is drawn.",
   M3_Waste: "17 s. Rows relabeled by tokens, then stretched by compute, so height is compute per step. Full resolution spends 83% of its compute on noise.",
   M4_Trace: "19 s. The keep-or-grow test on the climber with the real per-step data (same as the project page and E12): estimate at the edge vs the next step's noise floor, grow to the new edge.",
@@ -182,10 +182,12 @@ const CLIPS = {
   E13_ComputeAxis: "26 s. Why the frequency axis can be re-spaced so that area is compute (climber: 5.4x area, 5.3x measured). Then the tomato bassist (E11's prompt): the ceiling rises from 2K to 4K, the added rows are noise for 42 of 50 steps; area 4.3x to 5.2x, measured 4.7x to 6.5x.",
   E14_Code: "32 s. The keep-or-grow loop as code: 7 lines added to a plain flow-matching sampler, then the loop runs on the climber (5.3x).",
   E15_Zoom4K: "18 s. 4K (4096x4096) zoom in E9's style on ordinary images: full res makes two ships, a train with no nose, a second rocket, a second head; ours intact (5.3x, 6.4x, 7.8x, 5.7x).",
+  M0_RaceWall: "16 s. Hero for Gordon 1/9: six real 2K images race full resolution (top) vs Spectral Tracing (bottom) on one clock; ours finish at 13 to 17 s while full res is still noise until 70 s; ends on 4.7x faster on average (paper 2K mean).",
+  E10_WallSchedules: "19 s. Opens on C8's wall of 24 images turning into spectrograms with their frontiers; one tile (mooncakes, 5.1x) flies out and becomes E10's first image; then E10's per-image schedules and speedups piling into the 1000-image bundle.",
   C1_SeaLevel:"15 s. Concept: two images' power spectra as mountains under a falling noise sea; the shoreline is the frontier, token grids grow as land appears. Lake 5.6x, torii 3.8x.",
   C2_TwoViews: "16 s. Concept: a toy token grid linked to the 2D spectrum; each added row and column grows the frequency disc by one ring (1,024 to 16,384 tokens).",
   C3_Zipper: "13 s. Concept: 2x stages pop (every token splits at once) vs our zipper growth, with compute bars: 34.7% vs 17.2% of full res, about 2x less.",
-  C4_Goldilocks: "14 s. Concept (toy): the torii at step 36 on three grids: too small (aliased ripples, 2,116 tokens), too big (11,895 of 16,384 hold only noise), just right (4,489), which then tracks the real schedule to 10,000.",
+  C4_Goldilocks: "18 s. Real model output on the torii at step 41: a grid held too small garbles the gate characters (broken detail); a grid grown too big spends 9,495 extra tokens on noise at 3.2x the time per step for the same picture; just right is our grid.",
   C5_Band: "16 s. Concept: a toy song's spectrogram (bass, chords, hi-hats) recorded at full vs rising sample rate, then it morphs into the climber's spectrogram (5.3x).",
   C6_Progressive: "16 s. Concept: a progressive JPEG and the climber's diffusion both load coarse to fine; then full size every step vs Spectral Tracing token counters: 819,200 vs 152,769, 5.4x fewer tokens.",
   C7_Fog: "14 s. Concept: estimating the frontier through fog: a ruler extends the measured slope to the next noise level; the final spectrum is revealed on the ruler.",
