@@ -64,4 +64,8 @@ name, no 2x comparison and no numbers: cute, mysterious, elevated 3D, keep the r
 `matryoshka/v2_3d/` (Blender Cycles, 18 s). Details and commands: `matryoshka/CLAUDE.md`. Master:
 `matryoshka/media/final/ST_matryoshka_v2_3d_1080p60.mp4`.
 
-Versions: v1 (2026-12-06) first build of all ten. Dolls v2 3D (2026-12-06) for the vague post.
+Brian then judged F1 to F10 not good and had them removed from the editor (masters stay here). The dolls v3 3D cut
+(`matryoshka/media/final/ST_matryoshka_v3_3d_1080p60.mp4`) is the current vague post. Ten more vague posts in the same
+spirit are in `vague/` (shared brief `vague/BRIEF.md`).
+
+Versions: v1 (2026-12-06) first build of all ten. Dolls v2 3D, then v3 (music on the beat, real ending), 2026-12-06.

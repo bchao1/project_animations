@@ -37,3 +37,11 @@ grows. Keep the row of dolls (the "ladder") and the plucked folk tune. 18 s, 192
   `media/final/ST_matryoshka_v2_3d_1080p60.mp4` (sound from `v2_3d/audio_v2.py`, vignette, fade).
 - The camera follows each growth with a 0.45 s lag, so each new doll looks bigger for a moment. Dust stays fixed in
   the world, so the growth reads against it.
+
+## v3 (2026-12-06): the current cut
+
+Brian on v2: "the music beats is off" and "the end feels very abrupt". v3 puts every event on the 120 bpm grid (twirl,
+ting, wink, floor landing, lid, one pop per eighth note as a rising bell run), adds a closing phrase that resolves on D
+with the last strum at 18.5 s, and 2 s of ring-out with a cosine fade. 20.5 s. Frames before 11.0 s are the v2 frames.
+Files: `v2_3d/timeline_v3.py`, `scene_v3.py`, `audio_v3.py`, `render_job_v3.sh`, `encode_v3.sh`. Master:
+`media/final/ST_matryoshka_v3_3d_1080p60.mp4`. In the editor as F11_Dolls3D.

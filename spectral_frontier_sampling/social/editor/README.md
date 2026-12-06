@@ -54,10 +54,6 @@ For a planning question, write the question to a file and run `python3 gemini.py
 
 ## Size limit
 
-One version of the page holds at most 256 MiB of files, and one file at most 15 MB. On 2026-12-06 the 49 clips use about
-257 MB. The fun teasers F1 to F10 (from `../../fun_teasers/`) are partly re-encoded at 3.5 Mb/s to fit. Before adding
-more clips, re-encode large ones or remove clips Brian no longer needs (ask first).
-F11_Dolls3D (the 3D dolls for the vague post) is a 30 fps, 1.85 Mb/s page copy (4.6 MB). After it, about 0.4 MB is
-free, so the next clip needs a re-encode or a removal.
-
-Final main posts (2026-12-06): `../x_posts_final.md` is a snapshot of the three main threads from the page database, with each post's clip. The page database stays the source of truth.
+One version of the page holds at most 256 MiB of files, and one file at most 15 MB. On 2026-12-06 Brian had the
+fun teasers F1 to F10 and six of the seven Goldilocks clips removed (only `C4_Goldilocks_p14` stays). The page then
+holds 33 clips, about 205 MB, so about 63 MB is free. F11_Dolls3D is the dolls v3 master itself (14.0 MB, 60 fps).
