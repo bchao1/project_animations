@@ -179,7 +179,7 @@ nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
   <div id="community"></div>
  </section>
  <section class="panel" id="panel-clips" hidden>
-  <p class="how"><strong>Clip library.</strong> All rendered clips, unused and already in posts. F11 is the vague teaser (with sound: unmute to hear it). Any clip can go into any post, and a clip can be in more than one post. Use "Put in post" to swap a clip in, or click a post name to jump to it. If no clip fits a post, describe the clip you need under that post's video.</p>
+  <p class="how"><strong>Clip library.</strong> All rendered clips, unused and already in posts. F11 is the vague teaser (with sound: unmute to hear it). Any clip can go into any post, and a clip can be in more than one post. Use "Put in post" to swap a clip in, or click a post name to jump to it. "Download clip" saves the original mp4 file. If no clip fits a post, describe the clip you need under that post's video.</p>
   <div id="library"></div>
  </section>
 </main>
@@ -545,9 +545,11 @@ function renderLibrary(uses) {
         if (!c) {
           c = { uses: h("div", { class: "uses" }), sel: h("select", { class: "clip", id: "lib-" + n, "aria-label": "Put " + n + " in a post" }) };
           c.sel.addEventListener("change", async () => { const pid = c.sel.value; if (!pid) return; await setClip(pid, n); c.sel.value = ""; });
+          c.dl = h("button", { class: "btn", text: "Download clip", title: `Save the original ${n}.mp4` });
+          c.dl.dataset.label = "Download clip"; c.dl.addEventListener("click", () => downloadNamed(n, c.dl));
           c.el = h("article", { class: "libcard" }, h("h3", { text: n }),
             h("video", { src: `clips/${n}.mp4`, controls: true, muted: true, playsinline: true, preload: "metadata", loop: true }),
-            h("div", { class: "cdesc", text: CLIPS[n] }), c.uses, c.sel);
+            h("div", { class: "cdesc", text: CLIPS[n] }), c.uses, h("div", { class: "row" }, c.sel, c.dl));
           lib.set(n, c);
         }
         grid.append(c.el);
@@ -730,6 +732,12 @@ async function downloadClip(p, btn) {
   try { const res = await fetch(`clips/${p.clip}.mp4`); if (!res.ok) throw new Error(res.status); const blob = await res.blob(); btn.textContent = old;
     const ok = await saveFile(clipName(p), blob, btn); if (ok) flash(btn, "Saved"); return ok; }
   catch (e) { btn.textContent = old; flash(btn, "Clip not found"); return false; }
+}
+async function downloadNamed(name, btn) {
+  btn.textContent = "Fetching…";
+  try { const res = await fetch(`clips/${name}.mp4`); if (!res.ok) throw new Error(res.status); const blob = await res.blob(); btn.textContent = btn.dataset.label;
+    if (await saveFile(`${name}.mp4`, blob, btn)) flash(btn, "Saved"); }
+  catch (e) { btn.textContent = btn.dataset.label; flash(btn, "Clip not found"); }
 }
 async function downloadClips(posts, btn) {
   const list = posts.filter(p => p.clip); let n = 0;
