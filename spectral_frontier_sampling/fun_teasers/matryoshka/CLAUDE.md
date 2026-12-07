@@ -45,3 +45,28 @@ ting, wink, floor landing, lid, one pop per eighth note as a rising bell run), a
 with the last strum at 18.5 s, and 2 s of ring-out with a cosine fade. 20.5 s. Frames before 11.0 s are the v2 frames.
 Files: `v2_3d/timeline_v3.py`, `scene_v3.py`, `audio_v3.py`, `render_job_v3.sh`, `encode_v3.sh`. Master:
 `media/final/ST_matryoshka_v3_3d_1080p60.mp4`. In the editor as F11_Dolls3D.
+
+## v4 (2026-12-07): realistic, high-end look
+
+Brian on v3: "make the dolls so realistic, high-end, classy, and nicer ... F13 snow globes is so good with the specular
+glass and highlights, feels real. dolls feels like cartoon". v4 keeps the v3 motion, times and sound. Only the look
+changes:
+
+- Textures (`v2_3d/make_textures_v4.py`, writes `v2_3d/data/tex_v4/`, about 3 min): the dolls are painted like a
+  lacquer miniature. The colours are deep oxblood, black, midnight blue and emerald. The scarves have fine gold
+  brocade, and there are painted roses and gold leaves. The face is painted porcelain: almond eyes with lashes and
+  catchlights, thin brows, soft blush and rosebud lips. The picture is an oval miniature in a gilt bead frame. The
+  alpha channel is a gold-leaf mask. Everything is drawn at 2 to 3 times the size, then scaled down.
+- Scene (`v2_3d/scene_v4.py`):
+  - The gold leaf is real metal under a clear coat. The clear coat has a faint orange-peel.
+  - The bare wood inside the halves is pale linden.
+  - A studio HDRI (Poly Haven `brown_photostudio_02`, CC0, in `v2_3d/data/hdri/`, not in git) shows only in the
+    reflections. The camera sees a dark, warm space.
+  - Rectangular softbox and strip lights draw long highlights. Light linking makes them light only the dolls, so
+    there are no hard streaks on the table.
+  - The ladder part sits on a dark walnut table.
+  - The colour look is AgX Medium High Contrast. There is a faint glare on the highlights.
+  - The backdrop and the bokeh are warm amber (no mauve).
+- Render: `bash v2_3d/render_job_v4.sh` as a 4-GPU job (`dolls-v4`). It takes about 8 s a frame on each GPU, and
+  the frames go to `v2_3d/media/frames_v4/`. Then run `bash v2_3d/encode_v4.sh`. It adds faint film grain and writes
+  `media/final/ST_matryoshka_v4_3d_1080p60.mp4`.
