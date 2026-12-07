@@ -56,4 +56,4 @@ For a planning question, write the question to a file and run `python3 gemini.py
 
 One version of the page holds at most 256 MiB of files, and one file at most 15 MB. On 2026-12-06 Brian had the
 fun teasers F1 to F10 and six of the seven Goldilocks clips removed (only `C4_Goldilocks_p14` stays). The page then
-holds 33 clips, about 205 MB, so about 63 MB is free. F11_Dolls3D is the dolls v3 master itself (14.0 MB, 60 fps).
+holds 33 clips, about 205 MB, so about 63 MB is free. F11_Dolls3D is the dolls v3 master itself (14.0 MB, 60 fps). On 2026-12-07 F12_Lanterns and F13_SnowGlobes were added (Claude's vague teasers from `fun_teasers/vague_claude/`, c1). Their masters are 22 MB and 17 MB, so the page copies are 2-pass encodes at 5 Mbit/s (about 13.7 MB each). The page now holds 35 clips, about 233 MB.
