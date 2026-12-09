@@ -2,7 +2,7 @@
 
 Snapshot of the thread editor on 2026-12-06, after Brian marked the main posts final (plain openers, no IMO). Each post names its clip in `clips/`.
 
-Still open before posting: the arXiv link (`<id>`) in the last post of each thread.
+arXiv link filled in on 2026-12-09: https://arxiv.org/abs/2612.12113 (last post of each thread). The posts are final.
 
 ## Main thread (Day 0) (@GordonWetzstein)
 
@@ -95,7 +95,7 @@ Clip: none
 ```text
 Work led by @BrianCChao and @austinthchi, together with @YarivLior, @howard_xhc, and @GordonWetzstein.
 
-📄 Paper: https://arxiv.org/abs/<id>
+📄 Paper: https://arxiv.org/abs/2612.12113
 🌐 Project page: https://bchao1.github.io/spectral-tracing/
 ```
 
@@ -172,7 +172,7 @@ Clip: none
 ```text
 This is my last project in the "token-efficient diffusion" lineage of works, and will most likely be my last PhD paper. I had a great time co-leading this with @austinthchi, alongside @YarivLior, @howard_xhc, and @GordonWetzstein.
 
-📄 Paper: https://arxiv.org/abs/<id>
+📄 Paper: https://arxiv.org/abs/2612.12113
 🌐 Project page: https://bchao1.github.io/spectral-tracing/
 ```
 
@@ -229,6 +229,6 @@ Clip: none
 ```text
 Read the full paper or explore more clips on the project page. See @GordonWetzstein's main thread for 2K, video, and stacking results.
 
-📄 Paper: https://arxiv.org/abs/<id>
+📄 Paper: https://arxiv.org/abs/2612.12113
 🌐 Project page: https://bchao1.github.io/spectral-tracing/
 ```
