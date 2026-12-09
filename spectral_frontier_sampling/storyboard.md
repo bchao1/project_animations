@@ -13,6 +13,21 @@ Source: the CVPR 2027 draft `~/wavelet-diffusion/submission/adaptive-speed-cvpr2
 every number and its baseline: `~/slides/assets/papers/sfs/CONTEXT.md`. Assets: `~/slides/assets/papers/sfs/ASSET_INVENTORY.md`.
 v1/v2 (below, under "Old plan") were built on the older draft and older data. They are reference only.
 
+## Personal website video
+
+Four 4K images from the X gallery grow on one shared denoising clock. The dancer and whale sit above the honey jar and candlelit portrait. The 1024 × 1024 frame uses a 24 px outer margin and 24 px gutters.
+
+| Time | Visual |
+|---|---|
+| 0 to 3.35 s | Four noisy squares appear. The dancer grows first. |
+| 3.35 to 6.45 s | The shared clock slows from steps 36 to 46 so the viewer can see the closely spaced increases. |
+| 6.45 to 7.2 s | The final images emerge and fill the tiles. |
+| 7.2 to 9.2 s | The finished gallery holds for 2 s. |
+
+The render reads samples `s7c-43`, `s7c-48`, `s7c-52`, and `s7c-6`. It reads grid sizes from `social/data/m1g/meta.json`. The same cache holds decoded noisy samples (`xt_*.jpg`) and final images (`final.jpg`). Each square grows in proportion to the latent side length. The display interpolates the previews and eases the size changes.
+
+Run `python personal_website_video_v4.py` in the `anim` environment with FFmpeg. The script writes `personal_website_video.webm` and `personal_website_video.mp4` in this folder at 60 fps. For a preview, pass `--preview --output /tmp/sfs-website-preview.mp4`.
+
 ## Decisions (Brian, 2026-10-29)
 - Name on screen: **SFS / Spectral Frontier Sampling** (the paper name is still open; one find-and-replace later).
   Subtitle: "Per-sample continuous expansion for fast diffusion sampling".

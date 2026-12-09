@@ -207,3 +207,40 @@ of that step and the floor at the next time; the latent grows at the start of th
 and a time shift; candidate sides step by 2. Three details are left out on purpose: the 2x cap on one expansion (it does
 not change this sample's schedule), the forced full-size last step, and the factor u inside `estimate` (the shipped test
 is ln P_hat + ln u - sd^2 against the floor). Numbers: tokens (n/2)²; schedule `ours_14`; 5.3× = 70.5 s / 13.2 s total_s.
+
+## E16 video tube (2026-12-07)
+
+Brian asked for a clip of at most 15 s that shows spectral tracing on the autoregressive video results, with a
+spectrum for each frame and a 3D video tube.
+
+- Final: `clips/E16_VideoTube.mp4` (1080p60, 15.0 s, faststart).
+- Scripts: `e16_tube.py` renders the 3D layer (numpy and OpenCV, true perspective, back to front, 2x supersampling) to
+  JPG frames in `../data/generated/e16/<quality>/`. `x_explainers_e16.py` plays those frames in manim and draws the
+  text, the plot and the numbers on top. Both use the timeline in `e16_tube.py`.
+- Render: `python e16_tube.py l && ./render_clips.sh l x_explainers_e16.py E16_VideoTube` (480p15 check), or `h` for
+  1080p60 (copied to `clips/`). Sheets of the checks are in `qa_e16/`.
+- Data: `../scratch/capture_sf_video.py` with the job wrapper `../scratch/capture_sf_video.sh` (one B200 job, about
+  10 min). It reruns the release Self-Forcing sampler (1080p, arm `chunk:0.01`, MovieGen prompt 164, seed 164) and
+  records every denoising call with a forward hook. It changes nothing in `~/wavelet-diffusion`. Output:
+  `../data/generated/sf_tube/p0164/` (decoded x_t frames per chunk and step, the 81 final frames, per-frame latent
+  spectra, the plan). The plan equals the stored run (`~/bulk/wd/sf_chunk_benchmark/p200/1080/main/results.jsonl`).
+  Submit: `MEM=160 PREEMPT=1 ~/info-video/configs/rhoda/submit.sh e16-sftube 1 bash <abs path>/capture_sf_video.sh 164`.
+  It needs `~/bulk/models/wan_models/Wan2.1-T2V-1.3B` (restored from S3 on 2026-12-07, now marked `IN_USE.md`).
+
+| Time | What it shows |
+|---|---|
+| 0 to 1.5 s | Poster: the finished video as a tube of its 21 latent frames along time, each with its spectrum standing above it. Then it fades out. |
+| 1.5 to 11.75 s | The 7 chunks (3 latent frames each, 4 steps) are made one after another, slow for chunks 1 and 2, then about 1 s each. Each slice shows its noisy x_t at its grid size (480p, 720p or 1080p, anchored at the bottom-left corner), then the clean frame. Each spectrum is coloured by the SNR of x_t at that step in the paper colours, and it ends at the grid's Nyquist bin, so it grows when the grid grows. The spectra of the chunk before are outlined in amber. Right: "keep or grow?" shows the last chunk's spectrum, its power at the 480p and 720p edges, and the noise floor of each step. An edge above the floor turns amber, and the grid grows. Bottom right: one mini staircase per chunk (grid size per step). |
+| 11.75 to 15 s | The finished tube, all 7 staircases, "1.63× faster than full resolution" and "1.82× on average over 200 videos". |
+
+Numbers and their sources:
+- Schedule: chunk 1 is fixed (480p for steps 1 and 2, then 1080p). Chunks 2 to 4 stay at 480p until step 4
+  (edge power 0.117, 0.180, 0.203, below the 0.209 the rule needs at step 3). Chunks 5 to 7 grow to 720p at step 3
+  and to 1080p at step 4 (0.221, 0.265, 0.256). Rule: `~/wavelet-diffusion/experiments/sf_chunk_benchmark/params/chunk_1080.json`.
+- Noise floor of step k: the P that solves P(1 + P - δ) = δσ²/(1 - σ)², δ = 0.01, σ = 1, 0.9375, 0.8333, 0.625.
+- 1.63×: 41.375 s / 25.356 s, full res vs ours for prompt 164 on a B200 (run p200/1080). 1.82×: the paper
+  supplement (`supp/D_video.tex`, 200 MovieGen prompts at 1088 × 1872).
+- The schedule is per chunk (3 latent frames, 12 video frames), read from the chunk before. The spectra are drawn
+  per frame. Do not say the schedule is per frame.
+
+Open: Brian's review of v1.

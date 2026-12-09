@@ -1,0 +1,93 @@
++ source /home/bchao/wavelet-diffusion/configs/rhoda/env.sh
+++ R=/home/bchao
+++ export PY=/home/bchao/miniforge3/envs/imp_tome/bin/python
+++ PY=/home/bchao/miniforge3/envs/imp_tome/bin/python
+++ export PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
+++ PYTHONNOUSERSITE=1
+++ HF_HUB_OFFLINE=1
+++ TRANSFORMERS_OFFLINE=1
+++ TOKENIZERS_PARALLELISM=false
+++ PYTHONUNBUFFERED=1
+++ export PYTHONPATH=/home/bchao/wavelet-diffusion
+++ PYTHONPATH=/home/bchao/wavelet-diffusion
+++ M=/home/bchao/bulk/models
+++ export FLUX2_KLEIN_DIR=/home/bchao/bulk/models/FLUX.2-klein-base-9B
+++ FLUX2_KLEIN_DIR=/home/bchao/bulk/models/FLUX.2-klein-base-9B
+++ export FLUX2_KLEIN_DISTILLED_DIR=/home/bchao/bulk/models/FLUX.2-klein-9B
+++ FLUX2_KLEIN_DISTILLED_DIR=/home/bchao/bulk/models/FLUX.2-klein-9B
+++ export WAN_CKPT=/home/bchao/bulk/models/wan_models/Wan2.1-T2V-1.3B WAN_PATH=/home/bchao/bulk/code/Wan2.1
+++ WAN_CKPT=/home/bchao/bulk/models/wan_models/Wan2.1-T2V-1.3B
+++ WAN_PATH=/home/bchao/bulk/code/Wan2.1
+++ export WAN22_CKPT=/home/bchao/bulk/models/wan_models/Wan2.2-TI2V-5B WAN22_PATH=/home/bchao/bulk/code/Wan2.2
+++ WAN22_CKPT=/home/bchao/bulk/models/wan_models/Wan2.2-TI2V-5B
+++ WAN22_PATH=/home/bchao/bulk/code/Wan2.2
+++ export SF_ROOT=/home/bchao/bulk/code/Self-Forcing SF_CKPT=/home/bchao/bulk/models/Self-Forcing/checkpoints/self_forcing_dmd.pt
+++ SF_ROOT=/home/bchao/bulk/code/Self-Forcing
+++ SF_CKPT=/home/bchao/bulk/models/Self-Forcing/checkpoints/self_forcing_dmd.pt
+++ export WD_BULK=/home/bchao/bulk/wd
+++ WD_BULK=/home/bchao/bulk/wd
+++ export KLEIN_BULK=/home/bchao/bulk/wd/klein_innovation
+++ KLEIN_BULK=/home/bchao/bulk/wd/klein_innovation
+++ export FRAC_ONLINE=/home/bchao/bulk/wd/fractional_expansion/online
+++ FRAC_ONLINE=/home/bchao/bulk/wd/fractional_expansion/online
+++ export BASELINES_OUT=/home/bchao/bulk/wd/baselines
+++ BASELINES_OUT=/home/bchao/bulk/wd/baselines
+++ export FRAC_ONLINE_LOGS=/home/bchao/wavelet-diffusion/experiments/fractional_expansion/online_logs
+++ FRAC_ONLINE_LOGS=/home/bchao/wavelet-diffusion/experiments/fractional_expansion/online_logs
+++ export KLEIN_INNOV3_PNGS=/home/bchao/wavelet-diffusion/experiments/fractional_expansion/online_logs/innov3_eval_2k_png_names.txt
+++ KLEIN_INNOV3_PNGS=/home/bchao/wavelet-diffusion/experiments/fractional_expansion/online_logs/innov3_eval_2k_png_names.txt
+++ export IQA_SUITE=/home/bchao/bulk/code/iqa_suite
+++ IQA_SUITE=/home/bchao/bulk/code/iqa_suite
+++ export LAKONLAB=/home/bchao/bulk/code/LakonLab
+++ LAKONLAB=/home/bchao/bulk/code/LakonLab
++ unset PYTHONPATH
++ nvidia-smi -L
+GPU 0: NVIDIA B200 (UUID: GPU-df2bdf81-a6dd-47ab-a2a8-34ad923a5e22)
++ free -g
++ head -2
+               total        used        free      shared  buff/cache   available
+Mem:            1763         196         486           7        1098        1567
++ tail -1
++ df -h /dev/shm
+tmpfs            32G     0   32G   0% /dev/shm
++ /home/bchao/miniforge3/envs/imp_tome/bin/python -u /home/bchao/project_animations/spectral_frontier_sampling/scratch/capture_sf_video.py 164
+KV inference with 3 frames per block
+=== Mon Dec  7 21:13:41 2026 arms=chunk:0.01 step sigmas=['1.0000', '0.9375', '0.8333', '0.6250'] P(w=30)=0.0579
+{"prompt_idx": 164, "prompt": "A high-energy motorcycle stunt scene, capturing a daring backflip mid-air over a ramp. The stunt rider, wearing a black helmet and racing\u670d, soars through the air with intense concentration and a fierce expression. The motorcycle spins gracefully, its wheels barely touching the ramp as it executes the backflip. The background features a blurred outdoor setting with a bright blue sky and distant mountains, emphasizing the dynamic movement and the thrill of the stunt. A dynamic shot from a low-angle perspective, highlighting the rider's momentum and the dramatic arc of the flip.", "arm": "chunk:0.01", "K": null, "sigma_thr": null, "wall_s": 23.441, "tokens": 575640, "peak_mem_gb": 51.43, "plan": [[2, null, null], [3, null, [0.117012158036232, 0.051284052431583405]], [3, null, [0.17977675795555115, 0.0591023750603199]], [3, null, [0.20286616683006287, 0.05738693103194237]], [2, 3, [0.22141419351100922, 0.0646270215511322]], [2, 3, [0.26539358496665955, 0.07542365789413452]], [2, 3, [0.25630247592926025, 0.07914508879184723]]]}
+/home/bchao/miniforge3/envs/imp_tome/lib/python3.10/site-packages/torchvision/io/_video_deprecation_warning.py:9: UserWarning: The video decoding and encoding capabilities of torchvision are deprecated from version 0.22 and will be removed in version 0.24. We recommend that you migrate to TorchCodec, where we'll consolidate the future decoding/encoding capabilities of PyTorch: https://github.com/pytorch/torchcodec
+  warnings.warn(
+DONE
+plan [[2, None, None], [3, None, [0.117012158036232, 0.051284052431583405]], [3, None, [0.17977675795555115, 0.0591023750603199]], [3, None, [0.20286616683006287, 0.05738693103194237]], [2, 3, [0.22141419351100922, 0.0646270215511322]], [2, 3, [0.26539358496665955, 0.07542365789413452]], [2, 3, [0.25630247592926025, 0.07914508879184723]]] states [(0, 0, (60, 104)), (0, 1, (60, 104)), (0, 2, (136, 234)), (0, 3, (136, 234)), (1, 0, (60, 104)), (1, 1, (60, 104)), (1, 2, (60, 104)), (1, 3, (136, 234)), (2, 0, (60, 104)), (2, 1, (60, 104)), (2, 2, (60, 104)), (2, 3, (136, 234)), (3, 0, (60, 104)), (3, 1, (60, 104)), (3, 2, (60, 104)), (3, 3, (136, 234)), (4, 0, (60, 104)), (4, 1, (60, 104)), (4, 2, (90, 156)), (4, 3, (136, 234)), (5, 0, (60, 104)), (5, 1, (60, 104)), (5, 2, (90, 156)), (5, 3, (136, 234)), (6, 0, (60, 104)), (6, 1, (60, 104)), (6, 2, (90, 156)), (6, 3, (136, 234))]
+decoded 0 0 (60, 104)
+decoded 0 1 (60, 104)
+decoded 0 2 (136, 234)
+decoded 0 3 (136, 234)
+decoded 1 0 (60, 104)
+decoded 1 1 (60, 104)
+decoded 1 2 (60, 104)
+decoded 1 3 (136, 234)
+decoded 2 0 (60, 104)
+decoded 2 1 (60, 104)
+decoded 2 2 (60, 104)
+decoded 2 3 (136, 234)
+decoded 3 0 (60, 104)
+decoded 3 1 (60, 104)
+decoded 3 2 (60, 104)
+decoded 3 3 (136, 234)
+decoded 4 0 (60, 104)
+decoded 4 1 (60, 104)
+decoded 4 2 (90, 156)
+decoded 4 3 (136, 234)
+decoded 5 0 (60, 104)
+decoded 5 1 (60, 104)
+decoded 5 2 (90, 156)
+decoded 5 3 (136, 234)
+decoded 6 0 (60, 104)
+decoded 6 1 (60, 104)
+decoded 6 2 (90, 156)
+decoded 6 3 (136, 234)
+CAPTURE DONE
++ rc=0
++ echo 'EXIT 0'
+EXIT 0
++ exit 0
