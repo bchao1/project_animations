@@ -59,3 +59,5 @@ fun teasers F1 to F10 and six of the seven Goldilocks clips removed (only `C4_Go
 holds 33 clips, about 205 MB, so about 63 MB is free. F11_Dolls3D is the dolls v3 master itself (14.0 MB, 60 fps). On 2026-12-07 F12_Lanterns and F13_SnowGlobes were added (Claude's vague teasers from `fun_teasers/vague_claude/`, c1). Their masters are 22 MB and 17 MB, so the page copies are 2-pass encodes at 5 Mbit/s (about 13.7 MB each). Later that day F14_Dolls3Dv4 (dolls v4, the realistic look, a 2-pass copy at 5 Mbit/s, 13.7 MB) and F15_StackingCups (the c1 master, 11.5 MB) were added. The page now holds 37 clips, about 258 MB (246 MiB), so only about 10 MiB is free. On 2026-12-09 M8_Video was replaced by v7 (lossless frames, per-clip speedups; the page copy is a 2-pass
 encode at 6.1 Mbit/s, 13.7 MB, up from 9.0 MB). The page then held 37 clips and the page file, about 232.7 MB, so
 about 35 MB is free. The full-quality master is `clips/M8_Video_master.mp4`.
+
+On 2026-12-09 E17_Ideogram8K (6.5 MB) was added for post brian2-07 (page version 33), so about 28 MB is free.

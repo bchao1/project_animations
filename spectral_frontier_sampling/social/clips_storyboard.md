@@ -244,3 +244,19 @@ Numbers and their sources:
   per frame. Do not say the schedule is per frame.
 
 Open: Brian's review of v1.
+
+## E17 Ideogram 4.6 at 8K (2026-12-09)
+
+`x_explainers_ideo8k_v1.py`, scene `E17_Ideogram8K`, 13.3 s, for post `brian2-07` of the 4K follow-up thread.
+It uses E15_Zoom4K's layout, zoom and timing on a second model past its native size: Ideogram 4.6 dev (native up to
+4096^2 pixels) at 8192^2. Full res (left) has no scene; Spectral Tracing (right) keeps one.
+
+- Picks: 67006 (full res shows the face three times; the full-res side stays zoomed out so all three faces show),
+  99285 (golden Buddha; full res is only stripes), 42984 (teapot; full res has no scene). Each speedup is end to end:
+  3.1x, 3.0x and 3.0x.
+- Data: the Ideogram ComfyUI bench in wavelet-diffusion `experiments/comfyui_bench` (cell 8k, arms `full` and
+  `ours_ext`). The 8K schedule is extrapolated from the model's measured 4K calibration, so it is not the paper rule.
+  `prepare()` copies the PNGs to `data/e17/` (git-ignored).
+- Render: `./render_clips.sh h x_explainers_ideo8k_v1.py E17_Ideogram8K` writes `clips/E17_Ideogram8K.mp4` (6.5 MB).
+  It is published on the editor page as version 33.
+- Open: Brian picks where `brian2-07` goes (Hydrogen put it after master-08) and accepts the 1/5 to 1/6 proposal on brian2-01.
