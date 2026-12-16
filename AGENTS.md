@@ -9,6 +9,7 @@ On Rhoda, read `~/.claude/CLAUDE.md` for host rules. For animation changes on th
 | Task | Start with |
 |---|---|
 | Main video, short cut, or slide sections | The target `storyboard.md`. It names the script, scenes, and output. Use the local `render.sh` for that cut. |
+| New summary teaser (short multi-paper clip, for example `world_models/`) | [Summary teaser master prompt](summary_teasers/MASTER_PROMPT.md). Fill in its brief. It makes a new top-level folder. |
 | Assets and source numbers | The paper's `CLAUDE.md` and storyboard. Look for prep scripts in `scratch/` or `social/precompute_*.py`. |
 | Spectral Tracing teaser or deck clips | [Spectral Tracing storyboard](spectral_frontier_sampling/storyboard.md) for the script and [render README](spectral_frontier_sampling/README.md) for the data bundle |
 | Spectral Tracing render inputs | [sfs_paths.py](spectral_frontier_sampling/sfs_paths.py) resolves the bundled data and original research paths. |
