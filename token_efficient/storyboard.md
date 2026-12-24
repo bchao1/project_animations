@@ -84,4 +84,5 @@ Slots are equal. Transitions take 0.4 to 0.55 s. Every style starts with the tit
 ## Status
 
 - 2026-12-16: v1 of all ten styles rendered at 1024p60, 480 frames each. The 480p sheets were checked. The picker site was served on a Cloudflare tunnel. Open step: Brian picks a style.
+- 2026-12-16: the picker is an Artifact at https://claude.ai/artifact/3hs4ge11TPfUZangT6mJ8D (source `artifact/index.html`, posters in `artifact/posters/`). The videos go up in two publishes (01 to 06, then 07 to 10), because one publish holds at most 64 MB.
 - Not used: posts by Gordon Wetzstein on X. The slide assets covered every paper.

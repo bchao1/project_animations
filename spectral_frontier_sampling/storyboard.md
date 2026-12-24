@@ -3,8 +3,8 @@
 **Deck clips (2026-11-05): v14**: `animation_sfs_v14.py` (scenes ST01..ST08, slide sections only; `slides_v14/sections.json`, copied to `~/slides/assets/clips/sfs/ST*.mp4`). Name on screen: Spectral Tracing. Spectrograms follow the paper's figures (log10 SNR, RdBu_r centered at delta, shared 2K schedule, steps 1 to 50). See the v14 docstring. v13 stays for the full video.
 
 **Current version: v6**: `animation_sfs_v6.py` (1080p60 final: `media/final/spectral_frontier_sampling_animation_sfs_v6_1080p60.mp4`, about 3 min; slide sections: `slides_v6/sections.json`, copied to `~/slides/assets/clips/sfs/`), a 5-min-format teaser with one slide section per beat,
-like the SPEED animation (`../spectral_progressive_diffusion/animation_spectral_progressive_v8.py`). A 1-min cut
-(`teaser_1min/`) follows after v3 is approved.
+like the SPEED animation (`../spectral_progressive_diffusion/animation_spectral_progressive_v8.py`). The 1-min cut is in
+`teaser_1min/` (v3, 2026-12-23: built from the picked X launch clips; see `teaser_1min/storyboard.md`).
 
 Render: `./render.sh l` (480p15) · `./render.sh h` (1080p60) · `CAPTIONS=0 ./render.sh s` (slide sections).
 Env: conda env `anim` (manim 0.19.1, Pillow 11.1). No libffi preload on the Rhoda pod.

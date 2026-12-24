@@ -1,0 +1,11 @@
+{
+  "c1": "Full resolution pays the same compute for every image.",
+  "c2": "Spectral Tracing grows each latent on its own schedule.",
+  "c3": "Diffusion builds an image coarse to fine, low frequencies first.",
+  "c4": "The spectral frontier splits clean signal from noise.",
+  "c5": "Every image has its own frontier.",
+  "c6": "Full resolution spends 83% of its compute on frequencies still buried in noise.",
+  "c7": "Each step, a closed-form test reads the spectrum: keep the latent, or grow it.",
+  "c8": "No training, no extra network calls, a couple of FFTs per step.",
+  "c9": "Beats TeaCache, Bottleneck and RALU at equal speed; clean at 4K."
+}

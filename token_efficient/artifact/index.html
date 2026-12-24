@@ -1,0 +1,138 @@
+<title>Token-efficient teaser picker</title>
+<meta name="claude:search" content="A picker page for ten versions of an 8 second research teaser video about token-efficient image and video generation. Pick a version from the list to play it large, or play all ten side by side. Off-white page with cardinal red headings, like a video review board or style comparison sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a review board for picking one cut
+   IDEA an editor's screening sheet: one monitor, a numbered reel list beside it
+   PICTURE the selected teaser playing large at 3:2
+   COLOUR the teaser's own brand: off-white #F8F8F4, ink, cardinal red #8C1515
+   TYPE Arial / Liberation Sans, as in the teaser
+   LAYOUT laptop: monitor left 2/3, reel list right; phone: monitor, then list */
+:root{color-scheme:light dark;--bg:light-dark(#F8F8F4,#121212);--ink:light-dark(#1b1b19,#ecebe6);--muted:light-dark(#62625c,#a3a29b);--red:light-dark(#8C1515,#e0645f);--card:light-dark(#ffffff,#1c1c1b);--line:light-dark(#e2e1d8,#2e2e2c);--sel:light-dark(#f3e6e6,#2c1d1d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,"Liberation Sans",Helvetica,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1400px;margin:0 auto}
+h1{color:var(--red);font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+.lede{color:var(--muted);margin:0;max-width:72ch}
+.stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;margin-top:22px;align-items:start}
+.monitor video{width:100%;aspect-ratio:3/2;display:block;background:#0e0e0e;border-radius:6px}
+.now{display:flex;align-items:baseline;gap:12px;margin:12px 0 4px;flex-wrap:wrap}
+.now b{color:var(--red);font-size:22px}
+.now h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.now a{margin-left:auto;color:var(--red);font-size:14px;white-space:nowrap}
+.desc{color:var(--muted);margin:0;max-width:75ch}
+.reel{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:calc((100vw - 10vw) * .667 * .667 + 120px);overflow:auto}
+.reel button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer}
+.reel button:hover{border-color:var(--red)}
+.reel button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.reel button[aria-current=true]{background:var(--sel);border-color:var(--red)}
+.reel img{width:96px;aspect-ratio:3/2;object-fit:cover;border-radius:3px;display:block}
+.reel span{display:block;font-size:15px;line-height:1.25}
+.reel span i{font-style:normal;color:var(--red);font-weight:700;margin-right:6px}
+.keys{color:var(--muted);font-size:13px;margin:8px 0 0}
+h3{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.row p{margin:0;color:var(--muted)}
+.btn{font:inherit;font-size:15px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--red);color:var(--red)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.wall figure{margin:0}
+.wall video{width:100%;aspect-ratio:3/2;display:block;background:#0e0e0e;border-radius:4px}
+.wall figcaption{font-size:14px;margin-top:5px}
+.wall figcaption i{font-style:normal;color:var(--red);font-weight:700;margin-right:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td:first-child{white-space:nowrap;color:var(--red);font-weight:700}
+.foot{color:var(--muted);font-size:14px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.reel{max-height:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;white-space:normal}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Token-efficient generation: pick a teaser</h1>
+  <p class="lede">Ten 8 s versions at 1536 × 1024, 60 fps. All use the same four papers, the same demos, and the same title, label and divider style. Only the layout and the motion change.</p>
+  <div class="stage">
+    <div class="monitor">
+      <video id="main" muted loop playsinline controls autoplay preload="auto"></video>
+      <div class="now"><b id="nn"></b><h2 id="nm"></h2><a id="dl" href="#">Open the mp4</a></div>
+      <p class="desc" id="ds"></p>
+    </div>
+    <div>
+      <ul class="reel" id="reel"></ul>
+      <p class="keys">Use the arrow keys to step through the versions.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="row"><h3>All ten side by side</h3><button class="btn" id="playall">Play all together</button><button class="btn" id="pauseall">Pause all</button></div>
+  <div class="wall" id="wall"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>What each panel shows</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Label</th><th>Idea</th><th>Demo in the clip</th></tr></thead>
+    <tbody>
+      <tr><td>Foveated Diffusion</td><td>Fewer tokens away from where you look</td><td>Generated cheetah video with the fovea circle. The crop follows the circle.</td></tr>
+      <tr><td>Level-of-Token Diffusion</td><td>Fewer tokens where detail is low</td><td>Generated night-street video with its token layout drawn on top: large tokens on flat areas, small ones on detail.</td></tr>
+      <tr><td>Spectral Progressive Diffusion</td><td>Fewer tokens early in sampling, fixed 1/4, 1/2, 1 stages</td><td>FLUX.1-dev 1024 px, x0 estimate at each of 50 steps. Three images jump in size together.</td></tr>
+      <tr><td>Spectral Tracing</td><td>Fewer tokens early, on each image's own schedule</td><td>FLUX.2 klein 2048 px, x0 estimate per step. Torii, astronaut and lake grow at different rates.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">Title and labels use Liberation Sans, which has the same letter widths as Arial. The early SPEED steps play slower than real time so the small stages are visible.</p>
+</div></section>
+
+<script>
+{
+const S=[
+ ["s01","slash_quad","Slash quad","Four slanted columns under the header, all playing at once. The columns rise in one by one, then a spotlight walks across them so a speaker can talk over each paper for about 1.8 s."],
+ ["s02","slash_wipe","Slash wipe","One paper at a time fills the frame (1.75 s each). A 10 px off-white diagonal divider sweeps right to left to show the next paper. At 7.0 s the same wipe shows all four papers as slanted columns."],
+ ["s03","pairs","Pairs","One diagonal divider splits the frame in two. First the two papers that cut tokens in space (Foveated, LoT), then a vertical push swaps in the two that cut tokens over time (SPEED, Spectral Tracing). Centered title."],
+ ["s04","accordion","Accordion","Four slanted columns. Each paper in turn widens to half the frame while the others narrow and dim. Ends back on four equal columns."],
+ ["s05","hero_strip","Hero and strip","The active paper fills a large panel with a diagonal right edge. The other three wait in a stack of thumbnails on the right. Every 2 s the next paper wipes into the large panel."],
+ ["s06","build_up","Build-up","Starts with one paper filling the frame. Every 2 s a new slanted column slides in from the right, so the clip ends on all four papers side by side."],
+ ["s07","grid2x2","Slanted 2×2","A tilted cross of off-white dividers makes four panels. They appear one by one, then a spotlight with a slow push-in walks through the papers. Centered title."],
+ ["s08","venetian","Venetian slashes","One paper fills the frame at a time. Each change runs as six diagonal stripes that flip to the next paper one after another."],
+ ["s09","filmstrip","Filmstrip","Opens as four columns, widens so the first paper fills the frame, pans paper to paper, and folds back into four columns at the end."],
+ ["s10","card_stack","Card stack","Each paper slides in as a slanted card and covers most of the frame. Earlier papers stay as thin slivers on the left. At the end the stack fans out into four equal columns."]
+];
+const vid=s=>`videos/TokenEfficient_${s[0]}_${s[1]}_1024p60.mp4`;
+const poster=s=>`posters/${s[0]}.jpg`;
+const num=s=>s[0].slice(1);
+const main=document.getElementById('main');
+const reel=document.getElementById('reel');
+reel.innerHTML=S.map((s,i)=>`<li><button data-i="${i}"><img src="${poster(s)}" alt=""><span><i>${num(s)}</i>${s[2]}</span></button></li>`).join('');
+const btns=[...reel.querySelectorAll('button')];
+let cur=0;
+function pick(i,push){
+  cur=(i+S.length)%S.length;const s=S[cur];
+  main.poster=poster(s);main.src=vid(s);main.play().catch(()=>{});
+  document.getElementById('nn').textContent=num(s);
+  document.getElementById('nm').textContent=s[2];
+  document.getElementById('ds').textContent=s[3];
+  document.getElementById('dl').href=vid(s);
+  btns.forEach((b,j)=>b.setAttribute('aria-current',j===cur?'true':'false'));
+  if(push)history.replaceState(null,'','#'+s[0]);
+}
+btns.forEach(b=>b.addEventListener('click',()=>pick(+b.dataset.i,true)));
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();pick(cur+1,true);btns[cur].focus({preventScroll:true});}
+  if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();pick(cur-1,true);btns[cur].focus({preventScroll:true});}
+});
+const fromHash=()=>{const k=location.hash.slice(1);const i=S.findIndex(s=>s[0]===k);return i<0?0:i;};
+window.addEventListener('hashchange',()=>pick(fromHash(),false));
+pick(fromHash(),false);
+const wall=document.getElementById('wall');
+wall.innerHTML=S.map(s=>`<figure><video src="${vid(s)}" poster="${poster(s)}" muted loop playsinline controls preload="none"></video><figcaption><i>${num(s)}</i>${s[2]}</figcaption></figure>`).join('');
+const wv=[...wall.querySelectorAll('video')];
+document.getElementById('playall').onclick=()=>{wv.forEach(v=>{try{v.currentTime=0}catch(e){}v.play().catch(()=>{})});};
+document.getElementById('pauseall').onclick=()=>wv.forEach(v=>v.pause());
+}
+</script>
